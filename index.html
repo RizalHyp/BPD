@@ -125,7 +125,7 @@ const MODUL = {
   proyek:{judul:'Proyek', izin:'proyek_kelola', kolom:[['nama','Nama proyek'],['lokasi','Lokasi'],['anggaran','Anggaran (Rp, angka saja)','number'],['sumber','Sumber dana'],['progres','Progres (0-100)','number'],['status','Status'],['tahun','Tahun','number'],['keterangan','Keterangan','area']]},
   regulasi:{judul:'Regulasi', izin:'regulasi_kelola', kolom:[['judul','Judul'],['nomor','Nomor'],['tahun','Tahun','number'],['tautan','Tautan dokumen (https)','url'],['keterangan','Keterangan','area']]},
   agenda:{judul:'Agenda', izin:'agenda_kelola', kolom:[['judul','Judul'],['tanggal','Tanggal','date'],['jam','Jam','time'],['tempat','Tempat'],['keterangan','Keterangan','area']]},
-  anggota:{judul:'Anggota BPD', izin:'anggota_kelola', kolom:[['nama','Nama'],['jabatan','Jabatan'],['wilayah','Wilayah'],['kontak','Kontak (tampil ke publik)'],['foto','URL foto (https)','url'],['urutan','Urutan tampil','number']]}
+  anggota:{judul:'Anggota BPD', izin:'anggota_kelola', kolom:[['nama','Nama'],['jabatan','Jabatan'],['wilayah','Wilayah'],['kontak','Kontak (tampil ke publik)'],['foto','Foto (otomatis dikompres)','foto'],['urutan','Urutan tampil','number']]}
 };
 
 let S = null, T = BAWAAN, token = sessionStorage.getItem('token') || '';
@@ -173,7 +173,7 @@ function terapkanTema(t) {
   s.setProperty('--r', (parseInt(t.sudut)||0)+'px');
   s.setProperty('--font', `'${String(t.font).replace(/[^\w ]/g,'')}'`);
   document.title = t.namaApp + ' — ' + t.desa;
-  $('#merek').innerHTML = (url(t.logo)?`<img src="${esc(t.logo)}" alt="">`:'') + `<span>${esc(t.namaApp)}<small>${esc(t.desa)}</small></span>`;
+  $('#merek').innerHTML = (gbr(t.logo)?`<img src="${esc(gbr(t.logo))}" alt="">`:'') + `<span>${esc(t.namaApp)}<small>${esc(t.desa)}</small></span>`;
   $('#kaki').innerHTML = `<b>${esc(t.namaApp)}</b><br>${esc(t.kaki)}`;
 }
 const bolehHal = h => !!S.user || S.akses[h];
@@ -195,7 +195,7 @@ window.onhashchange = () => { render(); scrollTo(0,0); };
 /* ---------- HALAMAN PUBLIK ---------- */
 function beranda() {
   const st = S.statistik;
-  const bg = url(T.gambarHero) ? `style="background-image:linear-gradient(#000a,#0007),url('${esc(T.gambarHero)}')"` : '';
+  const bg = gbr(T.gambarHero) ? `style="background-image:linear-gradient(#000a,#0007),url('${esc(gbr(T.gambarHero))}')"` : '';
   $('#main').innerHTML = `${fotoBerjalan()}
   <section class="hero" ${bg}><span class="label">${esc(T.labelHero)}</span><h1>${esc(T.judulHero)}</h1><p>${esc(T.teksHero)}</p>
     <div class="baris">${bolehHal('aspirasi')?'<a class="btn kuning" href="#aspirasi">Sampaikan Aspirasi</a>':''}
@@ -322,7 +322,7 @@ const tgl = (v, hari) => v ? new Date(v+'T00:00:00').toLocaleDateString('id-ID',
 const orang = x => String(x.undangan||'').split('\n').map(v=>v.trim()).filter(Boolean).map(v=>{ const [n,...j]=v.split(' - '); return {nama:n, jabatan:j.join(' - ')}; });
 function kop() {
   const b = String(T.kopSurat).split('\n').map(v=>v.trim()).filter(Boolean), alamat = b.length>1 ? b.pop() : '';
-  return `<div class="kop"><span class="sisi"><img src="${esc(url(T.logoKop)||LOGO_PEMALANG)}" alt="Logo"></span><div>${b.map(v=>`<b>${esc(v)}</b>`).join('')}<small>${esc(alamat)}</small></div><span class="sisi"></span></div>`;
+  return `<div class="kop"><span class="sisi"><img src="${esc(gbr(T.logoKop)||LOGO_PEMALANG)}" alt="Logo"></span><div>${b.map(v=>`<b>${esc(v)}</b>`).join('')}<small>${esc(alamat)}</small></div><span class="sisi"></span></div>`;
 }
 const rincian = baris => `<table>${baris.map(([a,b])=>`<tr><td style="width:28%;vertical-align:top">${a}</td><td style="width:2%;vertical-align:top">:</td><td class="pra">${esc(b)}</td></tr>`).join('')}</table>`;
 const ttd = (atas, jabatan, nama) => `<div class="ttd">${atas}${esc(jabatan)}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b></div>`;
@@ -374,7 +374,7 @@ async function tabSurat(el) {
     penutup:'Demikian undangan ini kami sampaikan. Atas perhatian dan kehadirannya kami ucapkan terima kasih.',
     undangan: S.anggota.map(a=>a.nama+(a.jabatan?' - '+a.jabatan:'')).join('\n')};
   const daftarSurat = () => {
-    el.innerHTML = `<p><button class="btn" id="baru">+ Buat surat</button></p>` + tabel(['Nomor / Perihal','Acara','Aksi'], list.map(x=>`<tr><td><b>${esc(x.nomor)}</b><br>${esc(x.perihal)}</td><td>${tgl(x.hari)}<br>${esc(x.acara)}</td><td><div class="baris">${Object.entries(NAMA_DOK).map(([k,n])=>`<button class="btn kecil d-${k}" data-id="${esc(x.id)}">${n}</button>`).join('')}<button class="btn kecil garis ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
+    el.innerHTML = `<p><button class="btn" id="baru">+ Buat surat</button></p>` + tabel(['Nomor / Perihal','Acara','Aksi'], list.map(x=>`<tr><td>${labelArah('keluar')}<br><b>${esc(x.nomor)}</b><br>${esc(x.perihal)}</td><td>${tgl(x.hari)}<br>${esc(x.acara)}</td><td><div class="baris">${Object.entries(NAMA_DOK).map(([k,n])=>`<button class="btn kecil d-${k}" data-id="${esc(x.id)}">${n}</button>`).join('')}<button class="btn kecil garis ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
     const ambil = id => list.find(x=>x.id===id);
     el.querySelector('#baru').onclick = () => form(baru);
     klik(el, '.ubah', id => form(ambil(id)));
@@ -521,25 +521,26 @@ async function tabKas(el) {
   }
 }
 
+const labelArah = a => `<span class="label" style="white-space:nowrap${a==='keluar'?';background:var(--utama);color:#fff':''}">${a==='keluar'?'↗ Surat Keluar':'↙ Surat Masuk'}</span>`;
 const KOLOM_ARSIP = [['arah','Jenis surat',[['masuk','Surat masuk'],['keluar','Surat keluar']]],['nomor','Nomor surat'],['tanggal','Tanggal surat','date',true],['tanggalCatat','Tanggal diterima / dikirim','date'],['pihak','Pengirim (masuk) / Tujuan (keluar)','',true],['perihal','Perihal','',true],['tautan','Tautan scan surat, mis. Google Drive (https)','url'],['keterangan','Keterangan / disposisi']];
 async function tabArsip(el) {
   const r = await api('arsipList');
   // surat yang dibuat di aplikasi otomatis tercatat sebagai surat keluar
   const semua = [...r.arsip, ...r.surat.map(x=>({arah:'keluar', nomor:x.nomor, tanggal:x.tanggalSurat, perihal:x.perihal, pihak:orang(x).length+' undangan', keterangan:x.acara, otomatis:true}))]
     .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
-  let arah = 'masuk';
-  el.innerHTML = `<div class="baris"><select id="arah" style="width:auto"><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select><input id="cari" placeholder="Cari nomor, perihal, pengirim…" style="max-width:240px"><button class="btn kecil" id="baru">+ Catat surat</button><button class="btn kecil garis" id="csv">Ekspor CSV</button></div><p id="hitung"></p><div id="tb"></div>`;
-  const saring = () => { const q = el.querySelector('#cari').value.toLowerCase(); return semua.filter(x => x.arah===arah && [x.nomor,x.perihal,x.pihak].join(' ').toLowerCase().includes(q)); };
+  let arah = 'semua';
+  el.innerHTML = `<div class="baris"><select id="arah" style="width:auto"><option value="semua">Semua surat</option><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select><input id="cari" placeholder="Cari nomor, perihal, pengirim…" style="max-width:240px"><button class="btn kecil" id="baru">+ Catat surat</button><button class="btn kecil garis" id="csv">Ekspor CSV</button></div><p id="hitung"></p><div id="tb"></div>`;
+  const saring = () => { const q = el.querySelector('#cari').value.toLowerCase(); return semua.filter(x => (arah==='semua' || x.arah===arah) && [x.nomor,x.perihal,x.pihak].join(' ').toLowerCase().includes(q)); };
   const tampil = () => {
     arah = el.querySelector('#arah').value;
     el.querySelector('#hitung').textContent = `Surat masuk: ${semua.filter(x=>x.arah==='masuk').length} · Surat keluar: ${semua.filter(x=>x.arah==='keluar').length}`;
-    el.querySelector('#tb').innerHTML = tabel(['Nomor / Tanggal', arah==='masuk'?'Pengirim':'Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?'<small>Otomatis</small>':aksiBaris(x.id)}</td></tr>`));
+    el.querySelector('#tb').innerHTML = tabel(['Jenis & Nomor', 'Pengirim / Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td>${labelArah(x.arah)}<br><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${x.arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td><small>${x.arah==='masuk'?'Dari':'Kepada'}</small><br>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?'<small>Otomatis</small>':aksiBaris(x.id)}</td></tr>`));
     klik(el.querySelector('#tb'), '.ubah', id => formAdm('arsip','Arsip surat',KOLOM_ARSIP,semua.find(x=>x.id===id)));
     hapusAdm(el.querySelector('#tb'), 'arsip');
   };
   el.querySelector('#arah').onchange = el.querySelector('#cari').oninput = tampil; tampil();
-  el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah, tanggal:hariIni(), tanggalCatat:hariIni()});
-  el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['nomor','tanggal','tanggalCatat','pihak','perihal','keterangan','tautan'], saring());
+  el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah: arah==='keluar'?'keluar':'masuk', tanggal:hariIni(), tanggalCatat:hariIni()});
+  el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['jenis_surat','nomor','tanggal','tanggalCatat','pihak','perihal','keterangan','tautan'], saring().map(x=>({...x, jenis_surat:'Surat '+x.arah})));
 }
 
 /* ---------- LOGIN & DASBOR ---------- */
@@ -629,12 +630,13 @@ async function tabAspirasi(el) {
 }
 function formModul(nama, x={}) {
   const m = MODUL[nama];
-  dialog(`<h3>${m.judul}</h3>` + m.kolom.map(([k,l,t],n)=>`<label>${l}</label>${t==='area'?`<textarea name="${k}" maxlength="1000">${esc(x[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${n?'':'required'}>`}`).join(''),
-    async d => { await api('simpan', {modul:nama, item:{id:x.id||'', ...d}}); toast('Tersimpan'); await muat(); });
+  dialog(`<h3>${m.judul}</h3>` + m.kolom.map(([k,l,t],n)=>`<label>${l}</label>${t==='foto'?`${gbr(x[k])?`<img class="avatar" src="${esc(gbr(x[k]))}" alt="">`:''}<input type="file" id="foto-modul" accept="image/*">`:t==='area'?`<textarea name="${k}" maxlength="1000">${esc(x[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${n?'':'required'}>`}`).join(''),
+    async d => { if (nama==='anggota') { const file=$('#foto-modul').files[0]; d.foto = file ? await fotoKecil(file) : (x.foto||''); }
+      await api('simpan', {modul:nama, item:{id:x.id||'', ...d}}); toast('Tersimpan'); await muat(); });
 }
 function tabModul(el, nama) {
   const m = MODUL[nama], list = S[nama];
-  el.innerHTML = `<p><button class="btn" id="baru">+ Tambah ${m.judul}</button></p>` + tabel([m.kolom[0][1],'Detail','Aksi'], list.map(x=>`<tr><td><b>${esc(x[m.kolom[0][0]])}</b></td><td>${m.kolom.slice(1,4).map(k=>esc(x[k[0]])).filter(Boolean).join(' · ')}</td><td><div class="baris"><button class="btn kecil ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
+  el.innerHTML = `<p><button class="btn" id="baru">+ Tambah ${m.judul}</button></p>` + tabel([m.kolom[0][1],'Detail','Aksi'], list.map(x=>`<tr><td><b>${esc(x[m.kolom[0][0]])}</b></td><td>${m.kolom.slice(1,4).filter(k=>k[2]!=='foto').map(k=>esc(x[k[0]])).filter(Boolean).join(' · ')}</td><td><div class="baris"><button class="btn kecil ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
   const form = x => formModul(nama, x);
   el.querySelector('#baru').onclick = () => form();
   klik(el, '.ubah', id => form(list.find(x=>x.id===id)));
@@ -686,8 +688,31 @@ async function tabAkses(el) {
     await api('aksesSimpan', hasil); toast('Hak akses tersimpan'); await muat();
   });
 }
+const GAMBAR = {
+  logo:{nama:'Logo aplikasi', sisi:300, tipe:'image/png', batas:120000},
+  gambarHero:{nama:'Gambar latar beranda', sisi:1600, tipe:'image/jpeg', batas:220000},
+  logoKop:{nama:'Logo kop surat (kosong = logo Pemalang)', sisi:300, tipe:'image/png', batas:120000}
+};
+/** Perkecil bertahap sampai ukurannya di bawah batas. PNG menjaga latar transparan. */
+function kompres(file, {sisi, tipe, batas}) {
+  return new Promise((ok, gagal) => {
+    const img = new Image();
+    img.onload = () => {
+      let k = Math.min(1, sisi/Math.max(img.width,img.height)), q = .82, hasil;
+      do {
+        const c = document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
+        const g = c.getContext('2d'); if (tipe==='image/jpeg') { g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); }
+        g.drawImage(img,0,0,c.width,c.height); hasil = c.toDataURL(tipe, q);
+        if (q>.6 && tipe==='image/jpeg') q-=.08; else k*=.85;
+      } while (hasil.length > batas);
+      URL.revokeObjectURL(img.src); ok(hasil);
+    };
+    img.onerror = () => gagal(new Error('Gambar tidak bisa dibaca'));
+    img.src = URL.createObjectURL(file);
+  });
+}
 function tabTampilan(el) {
-  const teks=[['namaApp','Nama aplikasi'],['desa','Nama desa / lembaga'],['logo','URL logo (https)'],['labelHero','Label di atas judul'],['judulHero','Judul utama'],['teksHero','Teks pembuka'],['gambarHero','URL gambar latar (https)'],['dusun','Daftar dusun (pisahkan koma)'],['kategori','Kategori aspirasi (pisahkan koma)'],['kaki','Teks footer']];
+  const teks=[['namaApp','Nama aplikasi'],['desa','Nama desa / lembaga'],['labelHero','Label di atas judul'],['judulHero','Judul utama'],['teksHero','Teks pembuka'],['dusun','Daftar dusun (pisahkan koma)'],['kategori','Kategori aspirasi (pisahkan koma)'],['kaki','Teks footer']];
   const warna=[['utama','Warna utama'],['aksen','Warna aksen'],['latar','Latar halaman'],['kartu','Latar kartu'],['teks','Warna teks']];
   const bagian=[['tampilStatistik','Statistik'],['tampilAnggota','Anggota'],['tampilTerbaru','Aspirasi terbaru'],['tampilQR','Kode QR'],['tampilAlur','Alur tindak lanjut']];
   const tema={'Hijau Desa':['#0f5c4d','#e8a33d','#f6f7f4','#ffffff','#17241f'],'Biru Resmi':['#1d4e89','#f2b134','#f4f7fb','#ffffff','#14213d'],'Merah Putih':['#a4161a','#f4c95d','#fbf7f5','#ffffff','#22181c'],'Gelap':['#2f8f7b','#e8a33d','#111715','#1b2421','#eef3f0']};
@@ -696,16 +721,24 @@ function tabTampilan(el) {
   <div><label>Font</label><select name="font">${opsi(['Plus Jakarta Sans','Poppins','Inter','Merriweather'],T.font)}</select></div><div><label>Kelengkungan sudut (px)</label><input type="number" name="sudut" min="0" max="30" value="${esc(T.sudut)}"></div></div>
   ${teks.map(([k,l])=>`<label>${l}</label><input name="${k}" value="${esc(T[k])}" maxlength="500">`).join('')}
   <label>Kop surat (satu baris per baris kop, baris terakhir = alamat)</label><textarea name="kopSurat" rows="6" maxlength="600">${esc(T.kopSurat)}</textarea>
-  <label>URL logo kop (kosong = logo Pemalang)</label><input name="logoKop" value="${esc(T.logoKop)}">
+  <h3>Gambar</h3><p>Pilih dari galeri, ukuran otomatis dikompres.</p><div class="grid">${Object.entries(GAMBAR).map(([k,g])=>`<div><label>${g.nama}</label><img id="pv-${k}" alt="" style="max-height:80px;max-width:100%;display:block" ${gbr(T[k])?`src="${esc(gbr(T[k]))}"`:'hidden'}><input type="file" class="unggah" data-kunci="${k}" accept="image/*"><button type="button" class="btn kecil garis hapus-gbr" data-id="${k}">Hapus gambar</button></div>`).join('')}</div>
   <h3>Bagian beranda</h3>${bagian.map(([k,l])=>`<label class="cek"><input type="checkbox" name="${k}" ${T[k]?'checked':''}>${l}</label>`).join('')}
   <p class="baris"><button class="btn">Simpan tampilan</button><button type="button" class="btn garis" id="reset">Kembalikan bawaan</button></p></form>`;
-  const f = el.querySelector('#f');
+  const f = el.querySelector('#f'), baru = {};   // baru = gambar yang diubah, belum disimpan
   const baca = () => { const d=data(f); bagian.forEach(([k])=>d[k]=k in d); return d; };
-  f.oninput = () => terapkanTema({...T, ...baca()});   // pratinjau langsung
+  f.oninput = () => terapkanTema({...T, ...baca(), ...baru});
+  const pasang = (k, v) => { baru[k]=v; const p=el.querySelector('#pv-'+k); p.hidden=!v; if(v) p.src=v; f.oninput(); };
+  el.querySelectorAll('.unggah').forEach(inp => inp.onchange = e => { e.stopPropagation(); const file=inp.files[0], g=GAMBAR[inp.dataset.kunci];
+    if (file) aman(async () => { pasang(inp.dataset.kunci, await kompres(file, g)); toast('Gambar siap, tekan Simpan tampilan'); }); });
+  klik(el, '.hapus-gbr', k => { el.querySelector(`[data-kunci=${k}]`).value=''; pasang(k, ''); });   // pratinjau langsung
   klik(el, '.tema', n => { warna.forEach(([k],i)=>f.elements[k].value=tema[n][i]); f.oninput(); });
-  const kirim = async d => { await api('tampilanSimpan', d); toast('Tampilan tersimpan'); await muat(); };
-  formAksi('#f', () => kirim(baca()));
-  el.querySelector('#reset').onclick = e => { if(confirm('Kembalikan tampilan bawaan?')) aman(()=>kirim({}), e.target); };
+  const kirim = async (d, gambarBaru) => {
+    for (const [kunci, isi] of Object.entries(gambarBaru)) await api('gambarSimpan', {kunci, data:isi});
+    await api('tampilanSimpan', d); toast('Tampilan tersimpan'); await muat(); };
+  formAksi('#f', () => { const d = baca();
+    Object.keys(GAMBAR).forEach(k => { if (!(k in baru) && url(T[k])) d[k] = T[k]; });   // pertahankan tautan lama
+    return kirim(d, baru); });
+  el.querySelector('#reset').onclick = e => { if(confirm('Kembalikan tampilan bawaan?')) aman(()=>kirim({}, {logo:'', gambarHero:'', logoKop:''}), e.target); };
 }
 async function tabLog(el) {
   const l = await api('logList');
