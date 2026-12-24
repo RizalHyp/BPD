@@ -41,6 +41,7 @@ input[type=color]{height:44px;padding:4px}
 .label{display:inline-block;background:var(--aksen);color:#222;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600}
 .tabel{overflow-x:auto;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r)}
 table{width:100%;border-collapse:collapse;font-size:14px}
+.tabel .btn{white-space:nowrap}
 th,td{padding:10px;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top}
 .progres{height:8px;background:var(--garis);border-radius:99px;overflow:hidden}
 .progres i{display:block;height:100%;background:var(--utama)}
@@ -65,6 +66,11 @@ dialog::backdrop{background:#0008}
 @media (max-width:600px){.kertas{font-size:9pt;padding:12px}}
 canvas.pad{width:100%;height:180px;border:2px dashed var(--garis);border-radius:10px;background:#fff;touch-action:none}
 .ttd-img{height:34px;max-width:100%;display:block;margin:auto}
+.kertas table.grid-t td{vertical-align:middle}
+.zz{display:flex;align-items:center;gap:3px;width:50%;height:30px}
+.zz.genap{margin-left:50%}
+.zz span{flex:none;min-width:1.7em}
+.zz img{max-height:30px;max-width:calc(100% - 2em);min-width:0}
 .jalan{overflow:hidden;margin-bottom:14px;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r)}
 .rel{display:flex;width:max-content;animation:jalan linear infinite}
 .jalan:hover .rel,.jalan:active .rel{animation-play-state:paused}
@@ -112,7 +118,7 @@ const BAWAAN = {
 };
 const HALAMAN = {beranda:'Beranda', aspirasi:'Kirim Aspirasi', lacak:'Lacak Progres', pembangunan:'Pembangunan', informasi:'Informasi', profil:'Profil BPD'};
 const NAMA_IZIN = {
-  anggota:{aspirasi_lihat:'Melihat daftar aspirasi', aspirasi_identitas:'Melihat nama & kontak pelapor', aspirasi_kelola:'Mengubah status aspirasi', aspirasi_hapus:'Menghapus aspirasi', proyek_kelola:'Mengelola proyek', regulasi_kelola:'Mengelola regulasi', agenda_kelola:'Mengelola agenda', anggota_kelola:'Mengelola profil anggota', surat_kelola:'Mengelola surat menyurat', tampilan_kelola:'Mengubah tampilan', log_lihat:'Melihat log aktivitas'},
+  anggota:{aspirasi_lihat:'Melihat daftar aspirasi', aspirasi_identitas:'Melihat nama & kontak pelapor', aspirasi_kelola:'Mengubah status aspirasi', aspirasi_hapus:'Menghapus aspirasi', proyek_kelola:'Mengelola proyek', regulasi_kelola:'Mengelola regulasi', agenda_kelola:'Mengelola agenda', anggota_kelola:'Mengelola profil anggota', surat_kelola:'Mengelola surat menyurat', kas_lihat:'Melihat uang kas', kas_kelola:'Mencatat pemasukan & pengeluaran kas', tampilan_kelola:'Mengubah tampilan', log_lihat:'Melihat log aktivitas'},
   pengunjung:{beranda:'Daftar aspirasi terbaru di beranda', aspirasi:'Halaman kirim aspirasi', lacak:'Halaman lacak progres', pembangunan:'Halaman pembangunan', informasi:'Halaman informasi', profil:'Halaman profil BPD', kirim_anonim:'Boleh kirim anonim', unggah_foto:'Boleh unggah foto'}
 };
 const MODUL = {
@@ -177,7 +183,9 @@ function render() {
   const [hal, sub] = (location.hash.slice(1) || 'beranda').split('/');
   $('#nav').innerHTML = Object.keys(HALAMAN).filter(h => h==='beranda' || bolehHal(h))
     .map(h => `<a href="#${h}" class="${h===hal?'aktif':''}">${HALAMAN[h]}</a>`).join('')
-    + `<a href="#dasbor" class="${hal==='dasbor'?'aktif':''}">${S.user?'Dasbor':'Masuk'}</a>`;
+    + `<a href="#dasbor" class="${hal==='dasbor'?'aktif':''}">${S.user?'Dasbor':'Masuk'}</a>`
+    + (S.user?'':`<a href="#daftar" class="${hal==='daftar'?'aktif':''}">Daftar</a>`);
+  if (hal==='daftar' && !S.user) return halDaftar();
   if (hal==='dasbor') return S.user ? dasbor(sub) : halLogin();
   if (HALAMAN[hal] && hal!=='beranda' && !bolehHal(hal)) { $('#main').innerHTML='<div class="kartu">Halaman ini sedang ditutup oleh pengelola.</div>'; return; }
   ({beranda, aspirasi, lacak, pembangunan, informasi, profil}[hal] || beranda)(sub);
@@ -191,7 +199,8 @@ function beranda() {
   $('#main').innerHTML = `${fotoBerjalan()}
   <section class="hero" ${bg}><span class="label">${esc(T.labelHero)}</span><h1>${esc(T.judulHero)}</h1><p>${esc(T.teksHero)}</p>
     <div class="baris">${bolehHal('aspirasi')?'<a class="btn kuning" href="#aspirasi">Sampaikan Aspirasi</a>':''}
-    ${bolehHal('lacak')?'<a class="btn" style="border-color:#fff" href="#lacak">Lacak Progres</a>':''}</div></section>
+    ${bolehHal('lacak')?'<a class="btn" style="border-color:#fff" href="#lacak">Lacak Progres</a>':''}
+    ${S.user?'':'<a class="btn" style="border-color:#fff" href="#daftar">Daftar Anggota BPD</a>'}</div></section>
   ${T.tampilStatistik?`<div class="grid" style="margin-top:14px">
     ${[[st.masuk,'Aspirasi masuk'],[st.ditindak,'Ditindaklanjuti'],[st.proyek,'Proyek dipantau'],[st.musdes||'—','Agenda terdekat']]
       .map(([a,b])=>`<div class="kartu"><div class="angka">${esc(a)}</div>${b}</div>`).join('')}</div>`:''}
@@ -338,7 +347,7 @@ function pasangUnduh(el, jenis, x) {
     if (!window.html2pdf) return window.print();
     const salin = el.querySelector('#lembar .lembar').cloneNode(true);
     salin.classList.add('pdf'); salin.style.width = (ukuran()[0]-40)+'mm';
-    await html2pdf().set({margin:[15,20], filename:`${NAMA_DOK[jenis]} ${x.nomor}`.replace(/[^\w ]+/g,'-')+'.pdf',
+    await html2pdf().set({margin:[15,20], filename:`${NAMA_DOK[jenis]||jenis} ${x.nomor}`.replace(/[^\w ]+/g,'-')+'.pdf',
       image:{type:'jpeg',quality:.95}, html2canvas:{scale:2, scrollX:0, scrollY:0}, jsPDF:{unit:'mm', format:ukuran()},
       pagebreak:{mode:['css','legacy'], avoid:['tr','.ttd']}}).from(salin).save();
   }, e.target);
@@ -350,10 +359,10 @@ const DOKUMEN = {
     <p>Kepada Yth.<br>${orang(x).length>5?'Daftar terlampir':orang(x).map((o,i)=>`${i+1}. ${esc(o.nama)}${o.jabatan?' ('+esc(o.jabatan)+')':''}`).join('<br>')}<br>di Tempat</p>
     <p class="pra">${esc(x.pembuka)}</p>${rincian(waktu(x))}<p class="pra">${esc(x.penutup)}</p>${ttd('',x.ttdJabatan,x.ttdNama)}
     ${orang(x).length>5?`<div style="break-before:page"><p><b>Lampiran undangan nomor ${esc(x.nomor)}</b></p><ol>${orang(x).map(o=>`<li>${esc(o.nama)}${o.jabatan?' - '+esc(o.jabatan):''}</li>`).join('')}</ol>${ttd('',x.ttdJabatan,x.ttdNama)}</div>`:''}`,
-  hadir: (x, ttdList=[]) => { const o = barisHadir(x, ttdList), rapat = o.length>20;
+  hadir: (x, ttdList=[]) => { const o = barisHadir(x, ttdList);
     return `${kop()}<p class="judul">DAFTAR HADIR</p>${rincian(waktu(x))}<p></p>
     <table class="grid-t"><tr><th style="width:8%">No</th><th>Nama</th><th>Jabatan</th><th style="width:30%">Tanda Tangan</th></tr>
-    ${o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)}</td><td>${esc(v.jabatan)}</td><td style="${rapat?'height:26px;padding:2px 6px;':''}text-align:${i%2?'center':'left'}">${gbr(v.ttd)?`<img class="ttd-img" src="${esc(v.ttd)}" alt="ttd">`:(i+1)+'.'}</td></tr>`).join('')}</table>${ttd('Mengetahui,<br>',x.ttdJabatan,x.ttdNama)}`; },
+    ${o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)}</td><td>${esc(v.jabatan)}</td><td class="sel-ttd"><div class="zz${i%2?' genap':''}"><span>${i+1}.</span>${gbr(v.ttd)?`<img src="${esc(v.ttd)}" alt="ttd">`:''}</div></td></tr>`).join('')}</table>${ttd('Mengetahui,<br>',x.ttdJabatan,x.ttdNama)}`; },
   notulensi: x => `${kop()}<p class="judul">NOTULENSI RAPAT</p>${rincian([...waktu(x),['Pimpinan rapat',x.pimpinan],['Notulis',x.notulis],['Jumlah undangan',orang(x).length+' orang']])}
     ${[['Pembahasan',x.pembahasan],['Kesimpulan / Keputusan',x.kesimpulan]].map(([a,b])=>`<p><b>${a}</b></p>${b?`<ol>${b.split('\n').filter(v=>v.trim()).map(v=>`<li>${esc(v)}</li>`).join('')}</ol>`:'<p>'+'.'.repeat(260)+'</p>'}`).join('')}
     <table style="margin-top:28px;text-align:center;break-inside:avoid"><tr><td style="width:50%;text-align:center">Notulis<br><br><br><br><b><u>${esc(x.notulis||'....................')}</u></b></td><td style="text-align:center">Pimpinan Rapat<br><br><br><br><b><u>${esc(x.pimpinan||'....................')}</u></b></td></tr></table>`
@@ -425,6 +434,15 @@ async function tabSurat(el) {
   daftarSurat();
 }
 
+function pangkas(c) {
+  const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  let x1=c.width, y1=c.height, x2=0, y2=0;
+  for (let y=0;y<c.height;y++) for (let x=0;x<c.width;x++) if (d[(y*c.width+x)*4+3]>20) { x1=Math.min(x1,x); x2=Math.max(x2,x); y1=Math.min(y1,y); y2=Math.max(y2,y); }
+  const h = document.createElement('canvas'); h.width = Math.max(1, x2-x1+9); h.height = Math.max(1, y2-y1+9);
+  h.getContext('2d').drawImage(c, x1-4, y1-4, h.width, h.height, 0, 0, h.width, h.height);
+  return h.toDataURL('image/png');
+}
+
 /** Papan tanda tangan (jari atau mouse). */
 function dialogTtd(v, simpan) {
   const m = $('#modal');
@@ -438,22 +456,133 @@ function dialogTtd(v, simpan) {
   c.onpointerup = c.onpointercancel = () => turun=false;
   $('#bersih').onclick = () => { g.clearRect(0,0,c.width,c.height); ada=false; };
   $('#batal').onclick = () => m.close();
-  formAksi('#ft', async d => { if(!ada) throw new Error('Tanda tangan belum diisi'); await simpan({...d, ttd:c.toDataURL('image/png')}); m.close(); });
+  formAksi('#ft', async d => { if(!ada) throw new Error('Tanda tangan belum diisi'); await simpan({...d, ttd:pangkas(c)}); m.close(); });
+}
+
+/* ---------- MANAJEMEN ADMINISTRASI ---------- */
+let admSub = '';
+async function tabAdm(el) {
+  const i = S.izin, menu = [];
+  if (i.kas_lihat || i.kas_kelola) menu.push(['kas','Uang Kas',tabKas]);
+  if (i.surat_kelola) menu.push(['arsip','Surat Masuk & Keluar',tabArsip], ['buat','Buat Surat & Rapat',tabSurat]);
+  if (!menu.some(m=>m[0]===admSub)) admSub = menu[0][0];
+  el.innerHTML = `<div class="baris noprint" style="margin-bottom:12px">${menu.map(([k,n])=>`<button class="btn kecil sub ${k===admSub?'':'garis'}" data-id="${k}">${n}</button>`).join('')}</div><div id="adm">Memuat…</div>`;
+  klik(el, '.sub', k => { admSub = k; render(); });
+  await menu.find(m=>m[0]===admSub)[2](el.querySelector('#adm'));
+}
+const hariIni = () => new Date().toLocaleDateString('sv-SE');
+const isian = (x, kolom) => kolom.map(([k,l,t,wajib])=>`<label>${l}</label>${Array.isArray(t)
+  ? `<select name="${k}">${t.map(([v,n])=>`<option value="${v}" ${x[k]===v?'selected':''}>${n}</option>`).join('')}</select>`
+  : `<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${wajib?'required':''} ${t==='number'?'min="1" step="1"':''}>`}`).join('');
+function formAdm(modul, judul, kolom, x) {
+  dialog(`<h3>${judul}</h3>`+isian(x, kolom), async d => { await api('simpan', {modul, item:{id:x.id||'', ...d}}); toast('Tersimpan'); render(); });
+}
+const hapusAdm = (el, modul) => klik(el, '.hapus', async id => { if(confirm('Hapus data ini?')) { await api('hapus',{modul,id}); render(); } });
+const aksiBaris = id => `<div class="baris"><button class="btn kecil ubah" data-id="${esc(id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(id)}">Hapus</button></div>`;
+function unduhCsv(nama, kolom, data) {
+  const sel = v => { let s=String(v??''); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+[kolom.join(','),...data.map(r=>kolom.map(k=>sel(r[k])).join(','))].join('\r\n')],{type:'text/csv'})); a.download=nama+'.csv'; a.click();
+}
+
+const KOLOM_KAS = [['tanggal','Tanggal','date',true],['jenis','Jenis',[['masuk','Pemasukan'],['keluar','Pengeluaran']]],['kategori','Kategori (iuran, operasional, konsumsi, ATK…)'],['uraian','Uraian','',true],['jumlah','Jumlah (Rp, angka saja)','number',true],['bukti','Nomor bukti / nota']];
+async function tabKas(el) {
+  const semua = (await api('kasList')).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)), boleh = S.izin.kas_kelola;
+  const jumlah = (d, j) => d.filter(x=>x.jenis===j).reduce((a,x)=>a+Number(x.jumlah),0);
+  const bulan = [...new Set(semua.map(x=>x.tanggal.slice(0,7)))].reverse();
+  const namaBulan = v => v ? new Date(v+'-01T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}) : 'Semua periode';
+  el.innerHTML = `<div class="noprint"><div class="baris"><select id="bln" style="width:auto"><option value="">Semua periode</option>${bulan.map(b=>`<option value="${b}">${namaBulan(b)}</option>`).join('')}</select>
+    ${boleh?'<button class="btn kecil" id="masuk">+ Pemasukan</button><button class="btn kecil merah" id="keluar-kas">+ Pengeluaran</button>':''}<button class="btn kecil garis" id="csv">Ekspor CSV</button></div>
+    <div class="grid" style="margin:12px 0" id="ringkas"></div><div id="tb"></div><h3>Laporan kas</h3><div class="baris">${tombolDok}</div></div><style id="hal"></style><div id="lembar"></div>`;
+  let periode = '';
+  const tampil = () => {
+    periode = el.querySelector('#bln').value;
+    const data = semua.filter(x=>x.tanggal.startsWith(periode));
+    const lalu = periode ? semua.filter(x=>x.tanggal.slice(0,7)<periode) : [];
+    const awal = jumlah(lalu,'masuk')-jumlah(lalu,'keluar'), m = jumlah(data,'masuk'), k = jumlah(data,'keluar');
+    el.querySelector('#ringkas').innerHTML = [['Saldo awal',awal],['Pemasukan',m],['Pengeluaran',k],['Saldo akhir',awal+m-k]].map(([n,v])=>`<div class="kartu">${n}<div class="angka" style="font-size:22px">${rupiah(v)}</div></div>`).join('');
+    el.querySelector('#tb').innerHTML = tabel(['Tanggal','Uraian','Jumlah',...(boleh?['Aksi']:[])], data.map(x=>`<tr><td>${esc(x.tanggal)}</td><td><b>${esc(x.uraian)}</b><br><small>${esc(x.kategori)} ${esc(x.bukti)}</small></td><td style="white-space:nowrap;color:${x.jenis==='masuk'?'var(--utama)':'#b3362b'}">${x.jenis==='masuk'?'+':'−'} ${rupiah(x.jumlah)}</td>${boleh?`<td>${aksiBaris(x.id)}</td>`:''}</tr>`));
+    klik(el.querySelector('#tb'), '.ubah', id => formAdm('kas','Transaksi kas',KOLOM_KAS,semua.find(x=>x.id===id)));
+    hapusAdm(el.querySelector('#tb'), 'kas');
+    let saldo = awal;
+    const angka = v => Number(v).toLocaleString('id-ID');
+    el.querySelector('#lembar').innerHTML = `<div class="kertas lembar">${kop()}<p class="judul">LAPORAN KAS</p><p style="text-align:center">Periode: ${namaBulan(periode)}</p>
+      <table class="grid-t"><tr><th>No</th><th>Tanggal</th><th>Uraian</th><th>Masuk (Rp)</th><th>Keluar (Rp)</th><th>Saldo (Rp)</th></tr>
+      <tr><td></td><td></td><td>Saldo awal</td><td></td><td></td><td>${angka(awal)}</td></tr>
+      ${data.map((x,n)=>{ saldo += (x.jenis==='masuk'?1:-1)*Number(x.jumlah); return `<tr><td>${n+1}</td><td>${esc(x.tanggal.split('-').reverse().join('/'))}</td><td>${esc(x.uraian)}</td><td>${x.jenis==='masuk'?angka(x.jumlah):''}</td><td>${x.jenis==='keluar'?angka(x.jumlah):''}</td><td>${angka(saldo)}</td></tr>`; }).join('')}
+      <tr><th colspan="3">Jumlah</th><th>${angka(m)}</th><th>${angka(k)}</th><th>${angka(saldo)}</th></tr></table>
+      <table style="margin-top:28px;text-align:center;break-inside:avoid"><tr><td style="width:50%;text-align:center">Mengetahui,<br>Ketua BPD<br><br><br><br>(..............................)</td><td style="text-align:center">Bojongnangka, ${tgl(hariIni())}<br>Bendahara<br><br><br><br>(..............................)</td></tr></table></div>`;
+    pasangUnduh(el, 'Laporan Kas', {nomor:namaBulan(periode)});
+  };
+  el.querySelector('#bln').onchange = tampil; tampil();
+  el.querySelector('#csv').onclick = () => unduhCsv('kas', ['tanggal','jenis','kategori','uraian','jumlah','bukti'], semua.filter(x=>x.tanggal.startsWith(periode)));
+  if (boleh) {
+    el.querySelector('#masuk').onclick = () => formAdm('kas','Pemasukan',KOLOM_KAS,{jenis:'masuk',tanggal:hariIni()});
+    el.querySelector('#keluar-kas').onclick = () => formAdm('kas','Pengeluaran',KOLOM_KAS,{jenis:'keluar',tanggal:hariIni()});
+  }
+}
+
+const KOLOM_ARSIP = [['arah','Jenis surat',[['masuk','Surat masuk'],['keluar','Surat keluar']]],['nomor','Nomor surat'],['tanggal','Tanggal surat','date',true],['tanggalCatat','Tanggal diterima / dikirim','date'],['pihak','Pengirim (masuk) / Tujuan (keluar)','',true],['perihal','Perihal','',true],['tautan','Tautan scan surat, mis. Google Drive (https)','url'],['keterangan','Keterangan / disposisi']];
+async function tabArsip(el) {
+  const r = await api('arsipList');
+  // surat yang dibuat di aplikasi otomatis tercatat sebagai surat keluar
+  const semua = [...r.arsip, ...r.surat.map(x=>({arah:'keluar', nomor:x.nomor, tanggal:x.tanggalSurat, perihal:x.perihal, pihak:orang(x).length+' undangan', keterangan:x.acara, otomatis:true}))]
+    .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  let arah = 'masuk';
+  el.innerHTML = `<div class="baris"><select id="arah" style="width:auto"><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select><input id="cari" placeholder="Cari nomor, perihal, pengirim…" style="max-width:240px"><button class="btn kecil" id="baru">+ Catat surat</button><button class="btn kecil garis" id="csv">Ekspor CSV</button></div><p id="hitung"></p><div id="tb"></div>`;
+  const saring = () => { const q = el.querySelector('#cari').value.toLowerCase(); return semua.filter(x => x.arah===arah && [x.nomor,x.perihal,x.pihak].join(' ').toLowerCase().includes(q)); };
+  const tampil = () => {
+    arah = el.querySelector('#arah').value;
+    el.querySelector('#hitung').textContent = `Surat masuk: ${semua.filter(x=>x.arah==='masuk').length} · Surat keluar: ${semua.filter(x=>x.arah==='keluar').length}`;
+    el.querySelector('#tb').innerHTML = tabel(['Nomor / Tanggal', arah==='masuk'?'Pengirim':'Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?'<small>Otomatis</small>':aksiBaris(x.id)}</td></tr>`));
+    klik(el.querySelector('#tb'), '.ubah', id => formAdm('arsip','Arsip surat',KOLOM_ARSIP,semua.find(x=>x.id===id)));
+    hapusAdm(el.querySelector('#tb'), 'arsip');
+  };
+  el.querySelector('#arah').onchange = el.querySelector('#cari').oninput = tampil; tampil();
+  el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah, tanggal:hariIni(), tanggalCatat:hariIni()});
+  el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['nomor','tanggal','tanggalCatat','pihak','perihal','keterangan','tautan'], saring());
 }
 
 /* ---------- LOGIN & DASBOR ---------- */
 function halLogin() {
   $('#main').innerHTML = `<form class="kartu" id="f" style="max-width:380px;margin:auto"><h2 style="margin-top:0">Masuk Pengelola</h2>
-  <label>Username</label><input name="username" autocomplete="username" required><label>Password</label><input name="password" type="password" autocomplete="current-password" required><p><button class="btn">Masuk</button></p></form>`;
+  <label>Username</label><input name="username" autocomplete="username" required><label>Password</label><input name="password" type="password" autocomplete="current-password" required><p><button class="btn">Masuk</button></p><p>Belum punya akun? <a href="#daftar">Daftar di sini</a><br><small>Lupa password? Hubungi admin untuk direset.</small></p></form>`;
   formAksi('#f', async d => { token = (await api('login', d)).token; sessionStorage.setItem('token', token); await muat(); });
 }
+const JABATAN = ['Ketua','Wakil Ketua','Sekretaris','Bendahara','Anggota'];
+/* Saran hak akses per jabatan; admin tetap bisa mengubah centangnya. */
+function saranIzin(jabatan) {
+  const j = String(jabatan||'').toLowerCase(), dasar = ['aspirasi_lihat'];
+  const tambah = j.includes('wakil') ? ['aspirasi_identitas','aspirasi_kelola','proyek_kelola','agenda_kelola','surat_kelola']
+    : j.includes('ketua') ? ['aspirasi_identitas','aspirasi_kelola','aspirasi_hapus','proyek_kelola','regulasi_kelola','agenda_kelola','anggota_kelola','surat_kelola','log_lihat']
+    : j.includes('sekretaris') ? ['aspirasi_kelola','regulasi_kelola','agenda_kelola','anggota_kelola','surat_kelola'] : [];
+  if (j.includes('ketua')) tambah.push('kas_lihat');
+  if (j.includes('bendahara')) tambah.push('kas_lihat','kas_kelola');
+  return Object.fromEntries([...dasar, ...tambah].map(k=>[k,true]));
+}
+function halDaftar() {
+  $('#main').innerHTML = `<form class="kartu" id="f" style="max-width:460px;margin:auto"><h2 style="margin-top:0">Daftar Akun Anggota</h2><p>Akun bisa dipakai setelah disetujui admin.</p>
+    <label>Nama lengkap</label><input name="nama" maxlength="100" required><label>Jabatan</label><select name="jabatan" required><option value="">Pilih</option>${opsi(JABATAN)}</select>
+    <label>Nomor WhatsApp</label><input name="wa" inputmode="tel" placeholder="081234567890" required><label>Alamat (dusun, RT/RW)</label><input name="alamat" maxlength="200">
+    <label>Username (tanpa spasi)</label><input name="username" autocomplete="username" autocapitalize="none" required><label>Password (min. 8)</label><input type="password" name="password" minlength="8" autocomplete="new-password" required>
+    <p><button class="btn">Daftar</button></p></form>`;
+  formAksi('#f', async d => { await api('daftar', d); $('#main').innerHTML = '<div class="kartu"><h2>Pendaftaran terkirim ✅</h2><p>Tunggu persetujuan admin. Anda akan diberi tahu lewat WhatsApp.</p><a class="btn" href="#beranda">Ke Beranda</a></div>'; });
+}
+/** Tampilkan tombol kirim WA (diketuk admin sendiri agar tidak diblokir browser). */
+function dialogWa(u, pesan) {
+  const m = $('#modal');
+  m.innerHTML = `<h3>Kirim pemberitahuan ke ${esc(u.nama)}</h3><p class="pra kartu">${esc(pesan)}</p><p class="baris">${u.wa?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(u.wa.replace(/\D/g,''))}?text=${esc(encodeURIComponent(pesan))}">Kirim lewat WhatsApp</a>`:'<b>Nomor WA belum diisi.</b>'}<button class="btn garis" id="tutup">Tutup</button></p>`;
+  if (!m.open) m.showModal();
+  $('#tutup').onclick = () => m.close();
+}
+const alamatWeb = () => location.href.split('#')[0];
+
 function dasbor(sub) {
   const i = S.izin, admin = S.user.role==='admin';
   const tab = [];
   if (i.aspirasi_lihat) tab.push(['aspirasi','Aspirasi']);
   Object.entries(MODUL).forEach(([k,m]) => { if (i[m.izin]) tab.push([k,m.judul]); });
-  if (i.surat_kelola) tab.push(['surat','Surat']);
-  if (admin) tab.push(['pengguna','Pengguna'],['akses','Hak Akses']);
+  if (i.surat_kelola || i.kas_lihat || i.kas_kelola) tab.push(['administrasi','Administrasi']);
+  if (admin) tab.push(['pengguna','Pengguna'+(S.menunggu?` (${S.menunggu})`:'')],['akses','Hak Akses']);
   if (i.tampilan_kelola) tab.push(['tampilan','Tampilan']);
   if (i.log_lihat) tab.push(['log','Log']);
   tab.push(['akun','Profil Saya']);
@@ -464,7 +593,7 @@ function dasbor(sub) {
   // kontainer baru per render, agar respons lambat dari tab lama tidak menimpa tab aktif
   const el = $('#isi');
   if (MODUL[t]) return tabModul(el, t);
-  aman(() => ({aspirasi:tabAspirasi, pengguna:tabPengguna, akses:tabAkses, tampilan:tabTampilan, log:tabLog, akun:tabAkun, surat:tabSurat}[t])(el));
+  aman(() => ({aspirasi:tabAspirasi, pengguna:tabPengguna, akses:tabAkses, tampilan:tabTampilan, log:tabLog, akun:tabAkun, administrasi:tabAdm}[t])(el));
 }
 const tabel = (kepala, baris) => `<div class="tabel"><table><tr>${kepala.map(k=>`<th>${k}</th>`).join('')}</tr>${baris.join('')||`<tr><td colspan="${kepala.length}">Belum ada data.</td></tr>`}</table></div>`;
 const klik = (el, sel, fn) => el.querySelectorAll(sel).forEach(b => b.onclick = () => aman(() => fn(b.dataset.id), b));
@@ -513,14 +642,40 @@ function tabModul(el, nama) {
 }
 async function tabPengguna(el) {
   const list = await api('userList');
-  el.innerHTML = '<p><button class="btn" id="baru">+ Tambah pengguna</button></p>' + tabel(['Username','Nama','Peran','Aktif','Aksi'], list.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${esc(u.aktif)}</td><td><div class="baris"><button class="btn kecil ubah" data-id="${esc(u.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(u.id)}">Hapus</button></div></td></tr>`));
-  const form = (u={}) => dialog(`<h3>Pengguna</h3><label>Username</label><input name="username" value="${esc(u.username)}" required><label>Nama</label><input name="nama" value="${esc(u.nama)}"><label>Jabatan di BPD</label><input name="jabatan" value="${esc(u.jabatan)}"><label>Foto</label><input type="file" id="fu" accept="image/*">
-    <label>Peran</label><select name="role">${opsi(['anggota','admin'],u.role)}</select><label>Aktif</label><select name="aktif">${opsi(['ya','tidak'],u.aktif)}</select>
-    <label>Password ${u.id?'(kosongkan bila tidak diubah)':''}</label><input name="password" type="password" minlength="8" autocomplete="new-password" ${u.id?'':'required'}>`,
-    async d => { const f=$('#fu').files[0]; if(f) d.foto=await fotoKecil(f); await api('userSimpan',{id:u.id||'', ...d}); toast('Pengguna tersimpan'); await muat(); });
+  list.sort((a,b) => (b.aktif==='menunggu') - (a.aktif==='menunggu'));
+  const STATUS_AKUN = {ya:'Aktif', tidak:'Nonaktif', menunggu:'Menunggu persetujuan'};
+  el.innerHTML = '<p><button class="btn" id="baru">+ Tambah pengguna</button></p>' + tabel(['Nama','Kontak','Status','Aksi'], list.map(u=>`<tr><td><b>${esc(u.nama)}</b><br>${esc(u.jabatan)}<br><small>username: ${esc(u.username)} · ${esc(u.role)}</small></td>
+    <td>${esc(u.wa)}<br><small>${esc(u.alamat)}${u.daftar?'<br>Daftar: '+esc(u.daftar):''}</small></td><td><span class="label">${STATUS_AKUN[u.aktif]||esc(u.aktif)}</span></td>
+    <td><div class="baris">${u.aktif==='menunggu'?`<button class="btn kecil setuju" data-id="${esc(u.id)}">Setujui</button><button class="btn kecil merah hapus" data-id="${esc(u.id)}">Tolak</button>`
+    :`<button class="btn kecil ubah" data-id="${esc(u.id)}">Ubah / Hak akses</button>${u.id!==S.user.id?`<button class="btn kecil garis wa" data-id="${esc(u.id)}">Kirim WA</button><button class="btn kecil garis reset" data-id="${esc(u.id)}">Reset password</button><button class="btn kecil merah hapus" data-id="${esc(u.id)}">Hapus</button>`:''}`}</div></td></tr>`));
+  const ambil = id => list.find(u=>u.id===id);
+  const pesanAktif = u => `Halo ${u.nama}, pendaftaran akun ${T.namaApp} Anda (${T.desa}) telah DISETUJUI.\nUsername: ${u.username}\nPassword: sesuai yang Anda buat saat mendaftar.\nMasuk di: ${alamatWeb()}#dasbor`;
+  const form = (u={}, setuju=false) => {
+    const izin = u.izin || saranIzin(u.jabatan);
+    dialog(`<h3>${setuju?'Setujui pendaftaran':'Pengguna'}</h3><label>Username</label><input name="username" value="${esc(u.username)}" required><label>Nama</label><input name="nama" value="${esc(u.nama)}">
+    <label>Jabatan di BPD</label><input name="jabatan" list="dj" value="${esc(u.jabatan)}"><datalist id="dj">${JABATAN.map(j=>`<option value="${j}">`).join('')}</datalist>
+    <label>Nomor WhatsApp</label><input name="wa" inputmode="tel" value="${esc(u.wa)}"><label>Alamat</label><input name="alamat" value="${esc(u.alamat)}"><label>Foto</label><input type="file" id="fu" accept="image/*">
+    <label>Peran</label><select name="role">${opsi(['anggota','admin'],u.role)}</select><label>Status akun</label><select name="aktif">${Object.entries(STATUS_AKUN).map(([k,n])=>`<option value="${k}" ${k===(setuju?'ya':u.aktif||'ya')?'selected':''}>${n}</option>`).join('')}</select>
+    <label>Hak akses (mengikuti jabatan, bisa diubah; admin selalu penuh)</label>${Object.entries(NAMA_IZIN.anggota).map(([k,l])=>`<label class="cek"><input type="checkbox" name="izin.${k}" ${izin[k]?'checked':''}>${l}</label>`).join('')}
+    ${setuju?'':`<label>Password ${u.id?'(kosongkan bila tidak diubah)':''}</label><input name="password" type="password" minlength="8" autocomplete="new-password" ${u.id?'':'required'}>`}`,
+    async d => {
+      const isi = {id:u.id||'', izin:{}};
+      Object.entries(d).forEach(([k,v]) => k.startsWith('izin.') ? isi.izin[k.slice(5)]=true : isi[k]=v);
+      const f=$('#fu').files[0]; if(f) isi.foto=await fotoKecil(f);
+      await api('userSimpan', isi); toast('Pengguna tersimpan'); await muat();
+      if (setuju && isi.aktif==='ya') setTimeout(() => dialogWa({...u, ...isi}, pesanAktif({...u, ...isi})), 0);
+    });
+    // ganti jabatan = perbarui saran centang
+    $('#fm').elements.jabatan.onchange = e => { const s = saranIzin(e.target.value); Object.keys(NAMA_IZIN.anggota).forEach(k => $('#fm').elements['izin.'+k].checked = !!s[k]); };
+  };
   el.querySelector('#baru').onclick = () => form();
-  klik(el, '.ubah', id => form(list.find(u=>u.id===id)));
-  klik(el, '.hapus', async id => { if(confirm('Hapus pengguna ini?')) { await api('userHapus',{id}); await muat(); } });
+  klik(el, '.ubah', id => form(ambil(id)));
+  klik(el, '.setuju', id => form(ambil(id), true));
+  klik(el, '.wa', id => dialogWa(ambil(id), pesanAktif(ambil(id))));
+  klik(el, '.reset', async id => { const u=ambil(id); if(!confirm('Buat password baru untuk '+u.nama+'?')) return;
+    const r = await api('userReset',{id});
+    dialogWa(u, `Halo ${u.nama}, password akun ${T.namaApp} Anda sudah direset.\nUsername: ${u.username}\nPassword sementara: ${r.password}\nMasuk di: ${alamatWeb()}#dasbor\nSegera ganti di menu Profil Saya.`); });
+  klik(el, '.hapus', async id => { if(confirm('Hapus akun ini?')) { await api('userHapus',{id}); await muat(); } });
 }
 async function tabAkses(el) {
   const a = await api('aksesGet');
@@ -566,6 +721,14 @@ function tabAkun(el) {
   formAksi('#fp', async d => { const f=$('#fs-foto').files[0]; if(f) d.foto=await fotoKecil(f); await api('profilSimpan', d); toast('Profil tersimpan'); await muat(); });
   formAksi('#f', async (d,f) => { await api('gantiPassword', d); f.reset(); toast('Password diganti'); });
 }
+// tombol "Tampilkan password" otomatis di semua kolom password
+new MutationObserver(() => document.querySelectorAll('input[type=password]:not([data-lihat])').forEach(inp => {
+  inp.dataset.lihat = '1';
+  const l = document.createElement('label'); l.className = 'cek';
+  const c = document.createElement('input'); c.type = 'checkbox';
+  c.onchange = () => inp.type = c.checked ? 'text' : 'password';
+  l.append(c, 'Tampilkan password'); inp.after(l);
+})).observe(document.body, {childList:true, subtree:true});
 // pratinjau tema yang belum disimpan dibatalkan saat pindah halaman
 window.addEventListener('hashchange', () => { if (S) terapkanTema(T); $('#modal').close(); });
 
