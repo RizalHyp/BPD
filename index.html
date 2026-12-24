@@ -63,6 +63,18 @@ dialog::backdrop{background:#0008}
 .ttd{margin:28px 0 0 auto;width:55%;text-align:center;break-inside:avoid}
 .pra{white-space:pre-wrap}
 @media (max-width:600px){.kertas{font-size:9pt;padding:12px}}
+canvas.pad{width:100%;height:180px;border:2px dashed var(--garis);border-radius:10px;background:#fff;touch-action:none}
+.ttd-img{height:34px;max-width:100%;display:block;margin:auto}
+.jalan{overflow:hidden;margin-bottom:14px;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r)}
+.rel{display:flex;width:max-content;animation:jalan linear infinite}
+.jalan:hover .rel,.jalan:active .rel{animation-play-state:paused}
+@keyframes jalan{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.jalan{overflow-x:auto}.rel{animation:none}}
+.orang{display:flex;gap:10px;align-items:center;padding:10px 18px;white-space:nowrap;line-height:1.3}
+.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--aksen);display:block}
+.avatar.besar{width:110px;height:110px;margin:0 auto 8px}
+.pdf{font-size:12pt!important;border:0!important;padding:0!important;margin:0!important;width:100%}
+.pdf .lembar+.lembar{break-before:page}
 @media print{header,footer,.noprint,#toast,#muat,dialog{display:none!important}
 body{background:#fff}.wrap{max-width:none;padding:0}main{padding:0;min-height:0}
 .kertas{border:0;padding:0;margin:0;font-size:12pt}.lembar+.lembar{break-before:page}
@@ -78,6 +90,7 @@ tr{break-inside:avoid}}
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 /* ====== WAJIB DIISI: URL Web App Apps Script (berakhiran /exec) ====== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzU3yAYObXWR0n7kHkuRqykkt2vvKJaDfa7_MjTj-EFfcDyD00GUdrCfSVx0m0FdRW-/exec';
@@ -97,10 +110,10 @@ const BAWAAN = {
   kaki:'Sekretariat BPD · Balai Desa Bojongnangka',
   tampilStatistik:true, tampilAnggota:true, tampilTerbaru:true, tampilQR:true, tampilAlur:true
 };
-const HALAMAN = {beranda:'Beranda', aspirasi:'Kirim Aspirasi', lacak:'Lacak Progres', pembangunan:'Pembangunan', informasi:'Informasi'};
+const HALAMAN = {beranda:'Beranda', aspirasi:'Kirim Aspirasi', lacak:'Lacak Progres', pembangunan:'Pembangunan', informasi:'Informasi', profil:'Profil BPD'};
 const NAMA_IZIN = {
   anggota:{aspirasi_lihat:'Melihat daftar aspirasi', aspirasi_identitas:'Melihat nama & kontak pelapor', aspirasi_kelola:'Mengubah status aspirasi', aspirasi_hapus:'Menghapus aspirasi', proyek_kelola:'Mengelola proyek', regulasi_kelola:'Mengelola regulasi', agenda_kelola:'Mengelola agenda', anggota_kelola:'Mengelola profil anggota', surat_kelola:'Mengelola surat menyurat', tampilan_kelola:'Mengubah tampilan', log_lihat:'Melihat log aktivitas'},
-  pengunjung:{beranda:'Daftar aspirasi terbaru di beranda', aspirasi:'Halaman kirim aspirasi', lacak:'Halaman lacak progres', pembangunan:'Halaman pembangunan', informasi:'Halaman informasi', kirim_anonim:'Boleh kirim anonim', unggah_foto:'Boleh unggah foto'}
+  pengunjung:{beranda:'Daftar aspirasi terbaru di beranda', aspirasi:'Halaman kirim aspirasi', lacak:'Halaman lacak progres', pembangunan:'Halaman pembangunan', informasi:'Halaman informasi', profil:'Halaman profil BPD', kirim_anonim:'Boleh kirim anonim', unggah_foto:'Boleh unggah foto'}
 };
 const MODUL = {
   proyek:{judul:'Proyek', izin:'proyek_kelola', kolom:[['nama','Nama proyek'],['lokasi','Lokasi'],['anggaran','Anggaran (Rp, angka saja)','number'],['sumber','Sumber dana'],['progres','Progres (0-100)','number'],['status','Status'],['tahun','Tahun','number'],['keterangan','Keterangan','area']]},
@@ -167,7 +180,7 @@ function render() {
     + `<a href="#dasbor" class="${hal==='dasbor'?'aktif':''}">${S.user?'Dasbor':'Masuk'}</a>`;
   if (hal==='dasbor') return S.user ? dasbor(sub) : halLogin();
   if (HALAMAN[hal] && hal!=='beranda' && !bolehHal(hal)) { $('#main').innerHTML='<div class="kartu">Halaman ini sedang ditutup oleh pengelola.</div>'; return; }
-  ({beranda, aspirasi, lacak, pembangunan, informasi}[hal] || beranda)(sub);
+  ({beranda, aspirasi, lacak, pembangunan, informasi, profil}[hal] || beranda)(sub);
 }
 window.onhashchange = () => { render(); scrollTo(0,0); };
 
@@ -175,7 +188,7 @@ window.onhashchange = () => { render(); scrollTo(0,0); };
 function beranda() {
   const st = S.statistik;
   const bg = url(T.gambarHero) ? `style="background-image:linear-gradient(#000a,#0007),url('${esc(T.gambarHero)}')"` : '';
-  $('#main').innerHTML = `
+  $('#main').innerHTML = `${fotoBerjalan()}
   <section class="hero" ${bg}><span class="label">${esc(T.labelHero)}</span><h1>${esc(T.judulHero)}</h1><p>${esc(T.teksHero)}</p>
     <div class="baris">${bolehHal('aspirasi')?'<a class="btn kuning" href="#aspirasi">Sampaikan Aspirasi</a>':''}
     ${bolehHal('lacak')?'<a class="btn" style="border-color:#fff" href="#lacak">Lacak Progres</a>':''}</div></section>
@@ -196,8 +209,38 @@ function beranda() {
     $('#unduh').onclick = () => { const c=$('#qr canvas'); if(!c) return toast('QR belum tersedia'); const a=document.createElement('a'); a.href=c.toDataURL(); a.download='qr-aspirasi.png'; a.click(); };
   }
 }
+const gbr = v => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v||'') ? v : url(v);
+function semuaOrang() {
+  const tim = S.tim || [], ada = new Set(tim.map(t=>t.nama.toLowerCase()));
+  return [...tim, ...S.anggota.filter(a=>!ada.has(a.nama.toLowerCase()))];
+}
+function fotoBerjalan() {
+  const o = semuaOrang().filter(a=>gbr(a.foto));
+  if (!o.length) return '';
+  let isi = o; while (isi.length < 6) isi = isi.concat(o);
+  const html = isi.map(a=>`<div class="orang"><img class="avatar" src="${esc(gbr(a.foto))}" alt=""><div><b>${esc(a.nama)}</b><br><small>${esc(a.jabatan)}</small></div></div>`).join('');
+  return `<div class="jalan" aria-label="Anggota BPD"><div class="rel" style="animation-duration:${isi.length*4}s">${html}${html}</div></div>`;
+}
+function profil() {
+  const o = semuaOrang();
+  $('#main').innerHTML = `<h1>Profil BPD</h1><div class="grid">${o.map(a=>`<div class="kartu" style="text-align:center">${gbr(a.foto)?`<img class="avatar besar" src="${esc(gbr(a.foto))}" alt="">`:''}<b>${esc(a.nama)}</b><br>${esc(a.jabatan)}</div>`).join('')||'<div class="kartu">Belum ada profil.</div>'}</div>`;
+}
+/** Potong foto jadi persegi kecil agar muat di satu sel spreadsheet. */
+function fotoKecil(file) {
+  return new Promise((ok, gagal) => {
+    const img = new Image();
+    img.onload = () => {
+      const m = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 240;
+      const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,240,240);
+      g.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, 240, 240);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', .75));
+    };
+    img.onerror = () => gagal(new Error('Foto tidak bisa dibaca'));
+    img.src = URL.createObjectURL(file);
+  });
+}
 function kartuAnggota() {
-  return `<div class="grid">${S.anggota.map(a=>`<div class="kartu">${url(a.foto)?`<img src="${esc(a.foto)}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><br>`:''}<b>${esc(a.nama)}</b><br>${esc(a.jabatan)}<br><small>${esc(a.wilayah)} ${esc(a.kontak)}</small></div>`).join('')}</div>`;
+  return `<div class="grid">${S.anggota.map(a=>`<div class="kartu">${gbr(a.foto)?`<img src="${esc(gbr(a.foto))}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><br>`:''}<b>${esc(a.nama)}</b><br>${esc(a.jabatan)}<br><small>${esc(a.wilayah)} ${esc(a.kontak)}</small></div>`).join('')}</div>`;
 }
 function kecilkan(file) {
   return new Promise((ok, gagal) => {
@@ -254,15 +297,17 @@ function informasi() {
   const kosong='<div class="kartu">Belum ada data.</div>';
   $('#main').innerHTML = `<h1>Informasi & Regulasi</h1>
   <h2>Peraturan Desa</h2><div class="grid">${S.regulasi.map(r=>`<div class="kartu"><b>${esc(r.judul)}</b><br>No. ${esc(r.nomor)} Tahun ${esc(r.tahun)}<br>${esc(r.keterangan)}${url(r.tautan)?`<br><a href="${esc(r.tautan)}" target="_blank" rel="noopener">Buka dokumen</a>`:''}</div>`).join('')||kosong}</div>
-  <h2>Agenda Musdes</h2><div class="grid">${S.agenda.map(a=>`<div class="kartu"><b>${esc(a.judul)}</b><br>${esc(a.tanggal)} ${esc(a.jam)}<br>${esc(a.tempat)}<br>${esc(a.keterangan)}</div>`).join('')||kosong}</div>
+  <h2>Agenda Musdes</h2><div class="grid">${S.agenda.map(a=>`<div class="kartu"><b>${esc(a.judul)}</b><br>${esc(a.tanggal)} ${esc(a.jam)}<br>${esc(a.tempat)}<br>${esc(a.keterangan)}${S.izin.agenda_kelola?`<p class="baris"><button class="btn kecil ag-ubah" data-id="${esc(a.id)}">Ubah</button><button class="btn kecil merah ag-hapus" data-id="${esc(a.id)}">Hapus</button></p>`:''}</div>`).join('')||kosong}</div>
   <h2>Profil BPD</h2>${S.anggota.length?kartuAnggota():kosong}`;
+  klik($('#main'), '.ag-ubah', id => formModul('agenda', S.agenda.find(a=>a.id===id)));
+  klik($('#main'), '.ag-hapus', async id => { if(confirm('Hapus agenda ini?')) { await api('hapus',{modul:'agenda',id}); await muat(); } });
 }
 
 /* ---------- SURAT MENYURAT ---------- */
 const KOLOM_SURAT = [['nomor','Nomor surat'],['tanggalSurat','Tanggal surat','date'],['sifat','Sifat'],['lampiran','Lampiran'],['perihal','Perihal'],
   ['hari','Tanggal acara','date'],['jam','Jam acara','time'],['tempat','Tempat'],['acara','Acara / agenda','area'],
   ['undangan','Daftar undangan (satu per baris: Nama - Jabatan)','area'],['pembuka','Kalimat pembuka','area'],['penutup','Kalimat penutup','area'],
-  ['ttdJabatan','Jabatan penanda tangan'],['ttdNama','Nama penanda tangan'],
+  ['ttdJabatan','Jabatan penanda tangan'],['ttdNama','Nama penanda tangan'],['baris','Daftar hadir: mau dibuat berapa baris?','number'],
   ['pimpinan','Notulensi: pimpinan rapat'],['notulis','Notulensi: notulis'],['pembahasan','Notulensi: pembahasan','area'],['kesimpulan','Notulensi: kesimpulan / keputusan','area']];
 const tgl = (v, hari) => v ? new Date(v+'T00:00:00').toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric', ...(hari?{weekday:'long'}:{})}) : '................';
 const orang = x => String(x.undangan||'').split('\n').map(v=>v.trim()).filter(Boolean).map(v=>{ const [n,...j]=v.split(' - '); return {nama:n, jabatan:j.join(' - ')}; });
@@ -273,18 +318,44 @@ function kop() {
 const rincian = baris => `<table>${baris.map(([a,b])=>`<tr><td style="width:28%;vertical-align:top">${a}</td><td style="width:2%;vertical-align:top">:</td><td class="pra">${esc(b)}</td></tr>`).join('')}</table>`;
 const ttd = (atas, jabatan, nama) => `<div class="ttd">${atas}${esc(jabatan)}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b></div>`;
 const waktu = x => [['Hari/Tanggal', tgl(x.hari,true)], ['Waktu', x.jam ? x.jam.replace(':','.')+' WIB - selesai' : ''], ['Tempat', x.tempat], ['Acara', x.acara]];
+/** Undangan + tamu yang sudah tanda tangan + baris kosong sampai jumlah yang diminta. */
+function barisHadir(x, ttdList) {
+  const sisa = new Map(ttdList.map(h=>[h.nama.toLowerCase(), h]));
+  const o = orang(x).map(v => { const k=v.nama.toLowerCase(), h=sisa.get(k); sisa.delete(k); return {...v, ...(h||{}), undangan:true}; });
+  o.push(...sisa.values());
+  const minta = Math.min(300, parseInt(x.baris) || o.length+3);
+  while (o.length < minta) o.push({nama:'', jabatan:''});
+  return o;
+}
+const NAMA_DOK = {undangan:'Undangan', hadir:'Daftar Hadir', notulensi:'Notulensi'};
+const tombolDok = `<select id="ukuran" style="width:auto"><option value="210,297">Kertas A4</option><option value="215,330">Kertas F4</option></select><button class="btn" id="pdf">⬇ Unduh PDF</button><button class="btn garis" id="print">Cetak</button>`;
+function pasangUnduh(el, jenis, x) {
+  const ukuran = () => el.querySelector('#ukuran').value.split(',').map(Number);
+  const gayaHal = () => { const [w,h]=ukuran(); el.querySelector('#hal').textContent = `@page{size:${w}mm ${h}mm;margin:15mm 20mm}`; };
+  el.querySelector('#ukuran').onchange = gayaHal; gayaHal();
+  el.querySelector('#print').onclick = () => window.print();
+  el.querySelector('#pdf').onclick = e => aman(async () => {
+    if (!window.html2pdf) return window.print();
+    const salin = el.querySelector('#lembar .lembar').cloneNode(true);
+    salin.classList.add('pdf'); salin.style.width = (ukuran()[0]-40)+'mm';
+    await html2pdf().set({margin:[15,20], filename:`${NAMA_DOK[jenis]} ${x.nomor}`.replace(/[^\w ]+/g,'-')+'.pdf',
+      image:{type:'jpeg',quality:.95}, html2canvas:{scale:2, scrollX:0, scrollY:0}, jsPDF:{unit:'mm', format:ukuran()},
+      pagebreak:{mode:['css','legacy'], avoid:['tr','.ttd']}}).from(salin).save();
+  }, e.target);
+}
+
 const DOKUMEN = {
   undangan: x => `${kop()}<p style="text-align:right">Bojongnangka, ${tgl(x.tanggalSurat)}</p>
     ${rincian([['Nomor',x.nomor],['Sifat',x.sifat],['Lampiran',x.lampiran],['Perihal',x.perihal]])}
     <p>Kepada Yth.<br>${orang(x).length>5?'Daftar terlampir':orang(x).map((o,i)=>`${i+1}. ${esc(o.nama)}${o.jabatan?' ('+esc(o.jabatan)+')':''}`).join('<br>')}<br>di Tempat</p>
     <p class="pra">${esc(x.pembuka)}</p>${rincian(waktu(x))}<p class="pra">${esc(x.penutup)}</p>${ttd('',x.ttdJabatan,x.ttdNama)}
     ${orang(x).length>5?`<div style="break-before:page"><p><b>Lampiran undangan nomor ${esc(x.nomor)}</b></p><ol>${orang(x).map(o=>`<li>${esc(o.nama)}${o.jabatan?' - '+esc(o.jabatan):''}</li>`).join('')}</ol>${ttd('',x.ttdJabatan,x.ttdNama)}</div>`:''}`,
-  hadir: x => { const o = orang(x); for (let n=0;n<3;n++) o.push({nama:'',jabatan:''});
+  hadir: (x, ttdList=[]) => { const o = barisHadir(x, ttdList), rapat = o.length>20;
     return `${kop()}<p class="judul">DAFTAR HADIR</p>${rincian(waktu(x))}<p></p>
     <table class="grid-t"><tr><th style="width:8%">No</th><th>Nama</th><th>Jabatan</th><th style="width:30%">Tanda Tangan</th></tr>
-    ${o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)}</td><td>${esc(v.jabatan)}</td><td style="text-align:${i%2?'center':'left'}">${i+1}.</td></tr>`).join('')}</table>${ttd('Mengetahui,<br>',x.ttdJabatan,x.ttdNama)}`; },
+    ${o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)}</td><td>${esc(v.jabatan)}</td><td style="${rapat?'height:26px;padding:2px 6px;':''}text-align:${i%2?'center':'left'}">${gbr(v.ttd)?`<img class="ttd-img" src="${esc(v.ttd)}" alt="ttd">`:(i+1)+'.'}</td></tr>`).join('')}</table>${ttd('Mengetahui,<br>',x.ttdJabatan,x.ttdNama)}`; },
   notulensi: x => `${kop()}<p class="judul">NOTULENSI RAPAT</p>${rincian([...waktu(x),['Pimpinan rapat',x.pimpinan],['Notulis',x.notulis],['Jumlah undangan',orang(x).length+' orang']])}
-    ${[['Pembahasan',x.pembahasan],['Kesimpulan / Keputusan',x.kesimpulan]].map(([a,b])=>`<p><b>${a}</b></p>${b?`<p class="pra">${esc(b)}</p>`:'<p>'+'.'.repeat(260)+'</p>'}`).join('')}
+    ${[['Pembahasan',x.pembahasan],['Kesimpulan / Keputusan',x.kesimpulan]].map(([a,b])=>`<p><b>${a}</b></p>${b?`<ol>${b.split('\n').filter(v=>v.trim()).map(v=>`<li>${esc(v)}</li>`).join('')}</ol>`:'<p>'+'.'.repeat(260)+'</p>'}`).join('')}
     <table style="margin-top:28px;text-align:center;break-inside:avoid"><tr><td style="width:50%;text-align:center">Notulis<br><br><br><br><b><u>${esc(x.notulis||'....................')}</u></b></td><td style="text-align:center">Pimpinan Rapat<br><br><br><br><b><u>${esc(x.pimpinan||'....................')}</u></b></td></tr></table>`
 };
 async function tabSurat(el) {
@@ -294,30 +365,80 @@ async function tabSurat(el) {
     penutup:'Demikian undangan ini kami sampaikan. Atas perhatian dan kehadirannya kami ucapkan terima kasih.',
     undangan: S.anggota.map(a=>a.nama+(a.jabatan?' - '+a.jabatan:'')).join('\n')};
   const daftarSurat = () => {
-    el.innerHTML = `<p><button class="btn" id="baru">+ Buat surat</button></p>` + tabel(['Nomor / Perihal','Acara','Aksi'], list.map(x=>`<tr><td><b>${esc(x.nomor)}</b><br>${esc(x.perihal)}</td><td>${tgl(x.hari)}</td><td><div class="baris"><button class="btn kecil cetak" data-id="${esc(x.id)}">Cetak</button><button class="btn kecil garis ubah" data-id="${esc(x.id)}">Ubah / Notulensi</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
+    el.innerHTML = `<p><button class="btn" id="baru">+ Buat surat</button></p>` + tabel(['Nomor / Perihal','Acara','Aksi'], list.map(x=>`<tr><td><b>${esc(x.nomor)}</b><br>${esc(x.perihal)}</td><td>${tgl(x.hari)}<br>${esc(x.acara)}</td><td><div class="baris">${Object.entries(NAMA_DOK).map(([k,n])=>`<button class="btn kecil d-${k}" data-id="${esc(x.id)}">${n}</button>`).join('')}<button class="btn kecil garis ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
+    const ambil = id => list.find(x=>x.id===id);
     el.querySelector('#baru').onclick = () => form(baru);
-    klik(el, '.ubah', id => form(list.find(x=>x.id===id)));
-    klik(el, '.cetak', id => pratinjau(list.find(x=>x.id===id)));
-    klik(el, '.hapus', async id => { if(confirm('Hapus surat ini?')) { await api('suratHapus',{id}); render(); } });
+    klik(el, '.ubah', id => form(ambil(id)));
+    klik(el, '.d-undangan', id => layarUndangan(ambil(id)));
+    klik(el, '.d-hadir', id => layarHadir(ambil(id)));
+    klik(el, '.d-notulensi', id => layarNotulensi(ambil(id)));
+    klik(el, '.hapus', async id => { if(confirm('Hapus surat beserta tanda tangannya?')) { await api('suratHapus',{id}); render(); } });
   };
   const form = x => dialog('<h3>Surat, daftar hadir & notulensi</h3>' + KOLOM_SURAT.map(([k,l,t])=>`<label>${l}</label>${t==='area'?`<textarea name="${k}" rows="4" maxlength="8000">${esc(x[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${k==='nomor'||k==='perihal'?'required':''}>`}`).join(''),
     async d => { await api('suratSimpan', {id:x.id||'', ...d}); toast('Surat tersimpan'); render(); });
-  const pratinjau = x => {
-    el.innerHTML = `<div class="noprint"><div class="baris"><button class="btn kecil garis" id="kembali">← Kembali</button>
-      <select id="jenis" style="width:auto"><option value="semua">Semua dokumen</option><option value="undangan">Undangan</option><option value="hadir">Daftar hadir</option><option value="notulensi">Notulensi</option></select>
-      <select id="ukuran" style="width:auto"><option value="210mm 297mm">Kertas A4</option><option value="215mm 330mm">Kertas F4</option></select>
-      <button class="btn" id="print">Cetak / Simpan PDF</button></div></div><style id="hal"></style><div id="lembar"></div>`;
-    const tampil = () => {
-      const j = el.querySelector('#jenis').value;
-      el.querySelector('#hal').textContent = `@page{size:${el.querySelector('#ukuran').value};margin:15mm 20mm}`;
-      el.querySelector('#lembar').innerHTML = Object.keys(DOKUMEN).filter(k=>j==='semua'||j===k).map(k=>`<div class="kertas lembar">${DOKUMEN[k](x)}</div>`).join('');
-    };
-    el.querySelector('#jenis').onchange = el.querySelector('#ukuran').onchange = tampil;
+  const layar = (atas, jenis, x, isi) => {
+    el.innerHTML = `<div class="noprint"><div class="baris"><button class="btn kecil garis" id="kembali">← Kembali</button>${tombolDok}</div>${atas}<h3>Pratinjau ${NAMA_DOK[jenis]}</h3></div><style id="hal"></style><div id="lembar"><div class="kertas lembar">${isi}</div></div>`;
     el.querySelector('#kembali').onclick = daftarSurat;
-    el.querySelector('#print').onclick = () => window.print();
-    tampil();
+    pasangUnduh(el, jenis, x);
   };
+  const segarkan = (jenis, ...a) => el.querySelector('#lembar .lembar').innerHTML = DOKUMEN[jenis](...a);
+  const layarUndangan = x => layar('', 'undangan', x, DOKUMEN.undangan(x));
+
+  async function layarHadir(x) {
+    let tanda = await api('hadirList', {suratId:x.id});
+    layar(`<div class="kartu" style="margin-top:12px"><label style="margin-top:0">Mau dibuat berapa baris?</label><div class="baris"><input type="number" id="jml" min="1" max="300" style="max-width:120px" value="${barisHadir(x,tanda).length}"><button class="btn kecil" id="atur">Terapkan</button></div></div>
+      <h3>Isi tanda tangan</h3><p>Ketuk tombol, lalu peserta tanda tangan di layar.</p><div id="isian"></div>`, 'hadir', x, DOKUMEN.hadir(x,tanda));
+    const gambarUlang = () => {
+      const o = barisHadir(x, tanda);
+      el.querySelector('#isian').innerHTML = tabel(['No','Nama','Tanda tangan'], o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)||'<i>Tamu / kosong</i>'}<br><small>${esc(v.jabatan)}</small></td><td>${gbr(v.ttd)?`<img class="ttd-img" style="margin:0 0 4px" src="${esc(v.ttd)}" alt=""><button class="btn kecil garis tt" data-id="${i}">Ulang</button> <button class="btn kecil merah th" data-id="${esc(v.id)}">Hapus</button>`:`<button class="btn kecil tt" data-id="${i}">✍ Tanda tangan</button>`}</td></tr>`));
+      segarkan('hadir', x, tanda);
+      klik(el.querySelector('#isian'), '.tt', i => dialogTtd(o[i], async d => { await api('hadirSimpan', {suratId:x.id, ...d}); tanda = await api('hadirList', {suratId:x.id}); gambarUlang(); toast('Tanda tangan tersimpan'); }));
+      klik(el.querySelector('#isian'), '.th', async id => { if(confirm('Hapus tanda tangan ini?')) { await api('hadirHapus',{id}); tanda = await api('hadirList', {suratId:x.id}); gambarUlang(); } });
+    };
+    el.querySelector('#atur').onclick = e => aman(async () => {
+      x.baris = String(Math.max(1, Math.min(300, parseInt(el.querySelector('#jml').value)||1)));
+      await api('suratSimpan', x); gambarUlang(); el.querySelector('#jml').value = barisHadir(x,tanda).length; toast('Jumlah baris diatur');
+    }, e.target);
+    gambarUlang();
+  }
+
+  function layarNotulensi(x) {
+    const poin = (k, label) => `<label>${label}</label><div id="p-${k}"></div><button type="button" class="btn kecil garis tambah" data-id="${k}">+ Tambah poin</button>`;
+    layar(`<form class="kartu" id="fn" style="margin-top:12px"><label style="margin-top:0">Pimpinan rapat</label><input name="pimpinan" value="${esc(x.pimpinan)}"><label>Notulis</label><input name="notulis" value="${esc(x.notulis)}">
+      ${poin('pembahasan','Pembahasan')}${poin('kesimpulan','Kesimpulan / Keputusan')}<p class="baris"><button class="btn">Simpan notulensi</button><small id="stat"></small></p></form>`, 'notulensi', x, DOKUMEN.notulensi(x));
+    const f = el.querySelector('#fn');
+    const baca = () => { const d = {pimpinan:f.elements.pimpinan.value, notulis:f.elements.notulis.value};
+      ['pembahasan','kesimpulan'].forEach(k => d[k] = [...f.querySelectorAll(`#p-${k} textarea`)].map(t=>t.value.replace(/\n+/g,' ').trim()).filter(Boolean).join('\n'));
+      return d; };
+    const ubahan = () => { Object.assign(x, baca()); segarkan('notulensi', x); el.querySelector('#stat').textContent = 'Belum disimpan'; };
+    const tambah = (k, v='') => {
+      const div = document.createElement('div'); div.className = 'baris'; div.style.marginBottom = '6px';
+      div.innerHTML = `<textarea rows="2" style="flex:1" maxlength="2000">${esc(v)}</textarea><button type="button" class="btn kecil merah" aria-label="Hapus poin">✕</button>`;
+      div.querySelector('button').onclick = () => { div.remove(); ubahan(); };
+      f.querySelector('#p-'+k).appendChild(div);
+    };
+    ['pembahasan','kesimpulan'].forEach(k => String(x[k]||'').split('\n').forEach(v => tambah(k, v)));
+    f.querySelectorAll('.tambah').forEach(b => b.onclick = () => tambah(b.dataset.id));
+    f.oninput = ubahan;
+    formAksi('#fn', async () => { await api('notulensiSimpan', {id:x.id, ...baca()}); el.querySelector('#stat').textContent = 'Tersimpan ✓'; toast('Notulensi tersimpan'); });
+  }
   daftarSurat();
+}
+
+/** Papan tanda tangan (jari atau mouse). */
+function dialogTtd(v, simpan) {
+  const m = $('#modal');
+  m.innerHTML = `<form id="ft"><h3>Tanda tangan</h3><label>Nama</label><input name="nama" value="${esc(v.nama)}" ${v.undangan?'readonly':''} required><label>Jabatan</label><input name="jabatan" value="${esc(v.jabatan)}">
+    <label>Tanda tangan di kotak ini</label><canvas class="pad" width="420" height="180"></canvas><p class="baris"><button class="btn">Simpan</button><button type="button" class="btn garis" id="bersih">Ulangi</button><button type="button" class="btn garis" id="batal">Batal</button></p></form>`;
+  m.showModal();
+  const c = m.querySelector('canvas'), g = c.getContext('2d'); let turun = false, ada = false;
+  const titik = e => { const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height]; };
+  c.onpointerdown = e => { turun=true; c.setPointerCapture(e.pointerId); g.lineWidth=3; g.lineCap=g.lineJoin='round'; g.strokeStyle='#0b1f6b'; g.beginPath(); g.moveTo(...titik(e)); };
+  c.onpointermove = e => { if(turun){ g.lineTo(...titik(e)); g.stroke(); ada=true; } };
+  c.onpointerup = c.onpointercancel = () => turun=false;
+  $('#bersih').onclick = () => { g.clearRect(0,0,c.width,c.height); ada=false; };
+  $('#batal').onclick = () => m.close();
+  formAksi('#ft', async d => { if(!ada) throw new Error('Tanda tangan belum diisi'); await simpan({...d, ttd:c.toDataURL('image/png')}); m.close(); });
 }
 
 /* ---------- LOGIN & DASBOR ---------- */
@@ -335,7 +456,7 @@ function dasbor(sub) {
   if (admin) tab.push(['pengguna','Pengguna'],['akses','Hak Akses']);
   if (i.tampilan_kelola) tab.push(['tampilan','Tampilan']);
   if (i.log_lihat) tab.push(['log','Log']);
-  tab.push(['akun','Akun']);
+  tab.push(['akun','Profil Saya']);
   const t = tab.some(x=>x[0]===sub) ? sub : tab[0][0];
   $('#main').innerHTML = `<div class="baris noprint"><h2 style="margin:0;margin-right:auto">Halo, ${esc(S.user.nama||S.user.username)} <span class="label">${esc(S.user.role)}</span></h2><button class="btn kecil garis" id="keluar">Keluar</button></div>
   <nav class="noprint" style="margin:12px 0">${tab.map(([k,n])=>`<a href="#dasbor/${k}" class="${k===t?'aktif':''}">${n}</a>`).join('')}</nav><div id="isi">Memuat…</div>`;
@@ -377,11 +498,15 @@ async function tabAspirasi(el) {
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+[k.join(','),...list.map(r=>k.map(c=>sel(r[c])).join(','))].join('\r\n')],{type:'text/csv'})); a.download='aspirasi.csv'; a.click();
   };
 }
+function formModul(nama, x={}) {
+  const m = MODUL[nama];
+  dialog(`<h3>${m.judul}</h3>` + m.kolom.map(([k,l,t],n)=>`<label>${l}</label>${t==='area'?`<textarea name="${k}" maxlength="1000">${esc(x[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${n?'':'required'}>`}`).join(''),
+    async d => { await api('simpan', {modul:nama, item:{id:x.id||'', ...d}}); toast('Tersimpan'); await muat(); });
+}
 function tabModul(el, nama) {
   const m = MODUL[nama], list = S[nama];
   el.innerHTML = `<p><button class="btn" id="baru">+ Tambah ${m.judul}</button></p>` + tabel([m.kolom[0][1],'Detail','Aksi'], list.map(x=>`<tr><td><b>${esc(x[m.kolom[0][0]])}</b></td><td>${m.kolom.slice(1,4).map(k=>esc(x[k[0]])).filter(Boolean).join(' · ')}</td><td><div class="baris"><button class="btn kecil ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(x.id)}">Hapus</button></div></td></tr>`));
-  const form = (x={}) => dialog(`<h3>${m.judul}</h3>` + m.kolom.map(([k,l,t],n)=>`<label>${l}</label>${t==='area'?`<textarea name="${k}" maxlength="1000">${esc(x[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${n?'':'required'}>`}`).join(''),
-    async d => { await api('simpan', {modul:nama, item:{id:x.id||'', ...d}}); toast('Tersimpan'); await muat(); });
+  const form = x => formModul(nama, x);
   el.querySelector('#baru').onclick = () => form();
   klik(el, '.ubah', id => form(list.find(x=>x.id===id)));
   klik(el, '.hapus', async id => { if(confirm('Hapus data ini?')) { await api('hapus',{modul:nama,id}); await muat(); } });
@@ -389,13 +514,13 @@ function tabModul(el, nama) {
 async function tabPengguna(el) {
   const list = await api('userList');
   el.innerHTML = '<p><button class="btn" id="baru">+ Tambah pengguna</button></p>' + tabel(['Username','Nama','Peran','Aktif','Aksi'], list.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${esc(u.aktif)}</td><td><div class="baris"><button class="btn kecil ubah" data-id="${esc(u.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(u.id)}">Hapus</button></div></td></tr>`));
-  const form = (u={}) => dialog(`<h3>Pengguna</h3><label>Username</label><input name="username" value="${esc(u.username)}" required><label>Nama</label><input name="nama" value="${esc(u.nama)}">
+  const form = (u={}) => dialog(`<h3>Pengguna</h3><label>Username</label><input name="username" value="${esc(u.username)}" required><label>Nama</label><input name="nama" value="${esc(u.nama)}"><label>Jabatan di BPD</label><input name="jabatan" value="${esc(u.jabatan)}"><label>Foto</label><input type="file" id="fu" accept="image/*">
     <label>Peran</label><select name="role">${opsi(['anggota','admin'],u.role)}</select><label>Aktif</label><select name="aktif">${opsi(['ya','tidak'],u.aktif)}</select>
     <label>Password ${u.id?'(kosongkan bila tidak diubah)':''}</label><input name="password" type="password" minlength="8" autocomplete="new-password" ${u.id?'':'required'}>`,
-    async d => { await api('userSimpan',{id:u.id||'', ...d}); toast('Pengguna tersimpan'); await muat(); });
+    async d => { const f=$('#fu').files[0]; if(f) d.foto=await fotoKecil(f); await api('userSimpan',{id:u.id||'', ...d}); toast('Pengguna tersimpan'); await muat(); });
   el.querySelector('#baru').onclick = () => form();
   klik(el, '.ubah', id => form(list.find(u=>u.id===id)));
-  klik(el, '.hapus', async id => { if(confirm('Hapus pengguna ini?')) { await api('userHapus',{id}); render(); } });
+  klik(el, '.hapus', async id => { if(confirm('Hapus pengguna ini?')) { await api('userHapus',{id}); await muat(); } });
 }
 async function tabAkses(el) {
   const a = await api('aksesGet');
@@ -432,7 +557,13 @@ async function tabLog(el) {
   el.innerHTML = tabel(['Waktu','Pengguna','Aksi','Detail'], l.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.pengguna)}</td><td>${esc(x.aksi)}</td><td>${esc(x.detail)}</td></tr>`));
 }
 function tabAkun(el) {
-  el.innerHTML = `<form id="f" class="kartu" style="max-width:380px"><h3>Ganti password</h3><label>Password lama</label><input type="password" name="lama" required><label>Password baru (min. 8)</label><input type="password" name="baru" minlength="8" required><p><button class="btn">Simpan</button></p></form>`;
+  const u = S.user;
+  el.innerHTML = `<div class="grid"><form id="fp" class="kartu">${gbr(u.foto)?`<img class="avatar besar" src="${esc(gbr(u.foto))}" alt="">`:''}<h3>Profil Saya</h3>
+    <label>Nama</label><input name="nama" value="${esc(u.nama)}" required><label>Jabatan di BPD</label><input name="jabatan" value="${esc(u.jabatan)}">
+    <label>Foto (tampil di beranda)</label><input type="file" id="fs-foto" accept="image/*">
+    ${u.foto?'<label class="cek"><input type="checkbox" name="hapusFoto">Hapus foto saya</label>':''}<p><button class="btn">Simpan profil</button></p></form>
+    <form id="f" class="kartu"><h3>Ganti password</h3><label>Password lama</label><input type="password" name="lama" required><label>Password baru (min. 8)</label><input type="password" name="baru" minlength="8" required><p><button class="btn">Simpan password</button></p></form></div>`;
+  formAksi('#fp', async d => { const f=$('#fs-foto').files[0]; if(f) d.foto=await fotoKecil(f); await api('profilSimpan', d); toast('Profil tersimpan'); await muat(); });
   formAksi('#f', async (d,f) => { await api('gantiPassword', d); f.reset(); toast('Password diganti'); });
 }
 // pratinjau tema yang belum disimpan dibatalkan saat pindah halaman
