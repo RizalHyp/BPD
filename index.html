@@ -9,7 +9,12 @@
 :root{--utama:#0f5c4d;--aksen:#e8a33d;--latar:#f6f7f4;--teks:#17241f;--kartu:#fff;--garis:#dfe4df;--r:14px;--font:'Plus Jakarta Sans'}
 *{box-sizing:border-box}
 body{margin:0;font-family:var(--font),system-ui,sans-serif;background:var(--latar);color:var(--teks);line-height:1.6}
-a{color:var(--utama)}
+a{color:var(--utama-teks,var(--utama))}
+:root[data-mode=redup]{--latar:#2b3238!important;--kartu:#353e45!important;--teks:#dde3e6!important;--garis:#4a555e!important;color-scheme:dark}
+:root[data-mode=gelap]{--latar:#0e1113!important;--kartu:#181d20!important;--teks:#e8ecee!important;--garis:#2c3438!important;color-scheme:dark}
+:root[data-mode=redup],:root[data-mode=gelap]{--utama-teks:color-mix(in srgb,var(--utama) 40%,#fff)}
+.kertas{color-scheme:light;--utama-teks:var(--utama)}
+#mode{width:auto;padding:5px 8px;font-size:14px}
 .wrap{max-width:1040px;margin:auto;padding:0 16px}
 header{background:var(--kartu);border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:5}
 header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
@@ -25,10 +30,10 @@ h2{margin:32px 0 12px}
 .hero{background:var(--utama);color:#fff;border-radius:var(--r);padding:36px 24px;background-size:cover;background-position:center}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r);padding:18px;text-decoration:none;color:inherit;display:block;overflow-wrap:anywhere}
-.angka{font-size:30px;font-weight:800;color:var(--utama)}
+.angka{font-size:30px;font-weight:800;color:var(--utama-teks,var(--utama))}
 .btn{font:inherit;font-weight:600;border:1px solid var(--utama);background:var(--utama);color:#fff;border-radius:var(--r);padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.kuning{background:var(--aksen);border-color:var(--aksen);color:#222}
-.btn.garis{background:transparent;color:var(--utama)}
+.btn.garis{background:transparent;color:var(--utama-teks,var(--utama));border-color:var(--utama-teks,var(--utama))}
 .btn.merah{background:#b3362b;border-color:#b3362b}
 .btn.kecil{padding:4px 10px;font-size:13px}
 .btn:disabled{opacity:.5}
@@ -46,7 +51,7 @@ th,td{padding:10px;border-bottom:1px solid var(--garis);text-align:left;vertical
 .progres{height:8px;background:var(--garis);border-radius:99px;overflow:hidden}
 .progres i{display:block;height:100%;background:var(--utama)}
 .alur li{margin:4px 0}
-.alur li.lewat{font-weight:700;color:var(--utama)}
+.alur li.lewat{font-weight:700;color:var(--utama-teks,var(--utama))}
 footer{background:var(--kartu);border-top:1px solid var(--garis);padding:24px 0;font-size:14px}
 dialog{border:0;border-radius:var(--r);padding:20px;width:min(520px,94vw);background:var(--kartu);color:var(--teks)}
 dialog::backdrop{background:#0008}
@@ -89,7 +94,7 @@ tr{break-inside:avoid}}
 </head>
 <body>
 <div id="muat"></div>
-<header><div class="wrap"><a class="merek" href="#beranda" id="merek"></a><nav id="nav"></nav></div></header>
+<header><div class="wrap"><a class="merek" href="#beranda" id="merek"></a><select id="mode" aria-label="Pilih tema tampilan"><option value="terang">☀️ Terang</option><option value="redup">🌤️ Redup</option><option value="gelap">🌙 Gelap</option></select><nav id="nav"></nav></div></header>
 <main class="wrap" id="main">Memuat…</main>
 <footer><div class="wrap" id="kaki"></div></footer>
 <dialog id="modal"></dialog>
@@ -500,7 +505,7 @@ async function tabKas(el) {
     const lalu = periode ? semua.filter(x=>x.tanggal.slice(0,7)<periode) : [];
     const awal = jumlah(lalu,'masuk')-jumlah(lalu,'keluar'), m = jumlah(data,'masuk'), k = jumlah(data,'keluar');
     el.querySelector('#ringkas').innerHTML = [['Saldo awal',awal],['Pemasukan',m],['Pengeluaran',k],['Saldo akhir',awal+m-k]].map(([n,v])=>`<div class="kartu">${n}<div class="angka" style="font-size:22px">${rupiah(v)}</div></div>`).join('');
-    el.querySelector('#tb').innerHTML = tabel(['Tanggal','Uraian','Jumlah',...(boleh?['Aksi']:[])], data.map(x=>`<tr><td>${esc(x.tanggal)}</td><td><b>${esc(x.uraian)}</b><br><small>${esc(x.kategori)} ${esc(x.bukti)}</small></td><td style="white-space:nowrap;color:${x.jenis==='masuk'?'var(--utama)':'#b3362b'}">${x.jenis==='masuk'?'+':'−'} ${rupiah(x.jumlah)}</td>${boleh?`<td>${aksiBaris(x.id)}</td>`:''}</tr>`));
+    el.querySelector('#tb').innerHTML = tabel(['Tanggal','Uraian','Jumlah',...(boleh?['Aksi']:[])], data.map(x=>`<tr><td>${esc(x.tanggal)}</td><td><b>${esc(x.uraian)}</b><br><small>${esc(x.kategori)} ${esc(x.bukti)}</small></td><td style="white-space:nowrap;color:${x.jenis==='masuk'?'var(--utama-teks,var(--utama))':'#e0574b'}">${x.jenis==='masuk'?'+':'−'} ${rupiah(x.jumlah)}</td>${boleh?`<td>${aksiBaris(x.id)}</td>`:''}</tr>`));
     klik(el.querySelector('#tb'), '.ubah', id => formAdm('kas','Transaksi kas',KOLOM_KAS,semua.find(x=>x.id===id)));
     hapusAdm(el.querySelector('#tb'), 'kas');
     let saldo = awal;
@@ -764,6 +769,13 @@ new MutationObserver(() => document.querySelectorAll('input[type=password]:not([
 })).observe(document.body, {childList:true, subtree:true});
 // pratinjau tema yang belum disimpan dibatalkan saat pindah halaman
 window.addEventListener('hashchange', () => { if (S) terapkanTema(T); $('#modal').close(); });
+
+// tema pilihan tiap pengunjung, diingat di perangkatnya
+function pakaiMode(m) { document.documentElement.dataset.mode = m; $('#mode').value = m; }
+let modeAwal = matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
+try { modeAwal = localStorage.getItem('mode') || modeAwal; } catch(e) {}
+pakaiMode(['terang','redup','gelap'].includes(modeAwal) ? modeAwal : 'terang');
+$('#mode').onchange = e => { pakaiMode(e.target.value); try { localStorage.setItem('mode', e.target.value); } catch(x) {} };
 
 if (!API_URL.startsWith('http')) {
   terapkanTema(T);
