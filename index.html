@@ -86,7 +86,23 @@ canvas.pad{width:100%;height:180px;border:2px dashed var(--garis);border-radius:
 .avatar.besar{width:110px;height:110px;margin:0 auto 8px}
 .pdf{font-size:12pt!important;border:0!important;padding:0!important;margin:0!important;width:100%}
 .pdf .lembar+.lembar{break-before:page}
-@media print{header,footer,.noprint,#toast,#muat,dialog{display:none!important}
+#sibuk{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,20,17,.55);backdrop-filter:blur(3px);z-index:40;display:none;place-items:center;color:var(--teks)}
+#sibuk.aktif{display:grid;animation:muncul .2s ease-out}
+.kotak{background:var(--kartu);border-radius:20px;padding:26px 34px;text-align:center;min-width:220px;box-shadow:0 20px 50px #0005}
+.putar{position:relative;width:92px;height:92px;margin:0 auto 12px;display:grid;place-items:center}
+.putar i,.cincin{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 10%,var(--utama),var(--aksen));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:putar .9s linear infinite}
+.putar img{width:48px;animation:denyut 1.4s ease-in-out infinite}
+.titik{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.titik span{width:8px;height:8px;border-radius:50%;background:var(--aksen);animation:lompat 1s ease-in-out infinite}
+.titik span:nth-child(2){animation-delay:.15s}.titik span:nth-child(3){animation-delay:.3s}
+.awal{text-align:center;padding:60px 0}.awal .cincin{position:static;width:72px;height:72px;margin:auto}
+.btn.proses::after{content:'';display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite;vertical-align:-1px}
+@keyframes putar{to{rotate:360deg}}
+@keyframes denyut{50%{scale:1.12;opacity:.8}}
+@keyframes lompat{50%{translate:0 -7px;opacity:.5}}
+@keyframes muncul{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.putar img,.titik span{animation:none}}
+@media print{#sibuk{display:none!important}header,footer,.noprint,#toast,#muat,dialog{display:none!important}
 body{background:#fff}.wrap{max-width:none;padding:0}main{padding:0;min-height:0}
 .kertas{border:0;padding:0;margin:0;font-size:12pt}.lembar+.lembar{break-before:page}
 tr{break-inside:avoid}}
@@ -94,8 +110,9 @@ tr{break-inside:avoid}}
 </head>
 <body>
 <div id="muat"></div>
+<div id="sibuk" popover="manual" role="status" aria-live="polite"><div class="kotak"><div class="putar"><i></i><img id="sibuk-logo" alt=""></div><b id="sibuk-teks">Memuat…</b><div class="titik"><span></span><span></span><span></span></div></div></div>
 <header><div class="wrap"><a class="merek" href="#beranda" id="merek"></a><select id="mode" aria-label="Pilih tema tampilan"><option value="terang">☀️ Terang</option><option value="redup">🌤️ Redup</option><option value="gelap">🌙 Gelap</option></select><nav id="nav"></nav></div></header>
-<main class="wrap" id="main">Memuat…</main>
+<main class="wrap" id="main"><div class="awal"><div class="cincin"></div><p>Menyiapkan aplikasi…</p></div></main>
 <footer><div class="wrap" id="kaki"></div></footer>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
@@ -144,8 +161,24 @@ const data = f => Object.fromEntries(new FormData(f));
 let jamToast;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(jamToast); jamToast=setTimeout(()=>t.style.display='none',4000); }
 
+const PESAN = {login:'Memeriksa akun Anda…', logout:'Keluar dari akun…', daftar:'Mengirim pendaftaran…', kirim:'Mengirim aspirasi…', lacak:'Mencari tiket…', userReset:'Mereset password…'};
+let antrean = 0, jamLama;
+function mulaiSibuk(teks) {
+  const o = $('#sibuk');
+  if (antrean++) return;   // sudah tampil, pertahankan pesan pertama
+  $('#sibuk-teks').textContent = teks; $('#sibuk-logo').src = gbr(T.logo) || LOGO_PEMALANG;
+  o.classList.add('aktif'); $('#muat').style.display='block';
+  try { o.showPopover(); } catch(e) {}   // tampil di atas jendela dialog
+  jamLama = setTimeout(() => $('#sibuk-teks').textContent = 'Masih diproses, mohon tunggu…', 7000);
+}
+function selesaiSibuk() {
+  if (--antrean) return;
+  clearTimeout(jamLama); const o = $('#sibuk');
+  o.classList.remove('aktif'); $('#muat').style.display='none';
+  try { o.hidePopover(); } catch(e) {}
+}
 async function api(action, isi = {}) {
-  $('#muat').style.display='block';
+  mulaiSibuk(PESAN[action] || (/Simpan|Update|simpan|gantiPassword/.test(action) ? 'Menyimpan data…' : /[Hh]apus/.test(action) ? 'Menghapus data…' : 'Memuat data…'));
   try {
     // tanpa header khusus agar tidak terkena preflight CORS di Apps Script
     const r = await fetch(API_URL, {method:'POST', body:JSON.stringify({action, token, data:isi})});
@@ -155,12 +188,12 @@ async function api(action, isi = {}) {
       throw new Error(j.error);
     }
     return j.data;
-  } finally { $('#muat').style.display='none'; }
+  } finally { selesaiSibuk(); }
 }
 /** Jalankan aksi dengan tombol dikunci dan pesan error. */
 async function aman(fn, tombol) {
-  if (tombol) tombol.disabled = true;
-  try { await fn(); } catch(e) { toast(e.message); } finally { if (tombol) tombol.disabled = false; }
+  if (tombol) { tombol.disabled = true; tombol.classList.add('proses'); }
+  try { await fn(); } catch(e) { toast(e.message); } finally { if (tombol) { tombol.disabled = false; tombol.classList.remove('proses'); } }
 }
 function formAksi(sel, fn) {
   $(sel).onsubmit = e => { e.preventDefault(); aman(() => fn(data(e.target), e.target), e.submitter); };
@@ -437,6 +470,8 @@ async function tabSurat(el) {
     formAksi('#fn', async () => { await api('notulensiSimpan', {id:x.id, ...baca()}); el.querySelector('#stat').textContent = 'Tersimpan ✓'; toast('Notulensi tersimpan'); });
   }
   daftarSurat();
+  const dituju = list.find(x=>x.id===suratDiubah); suratDiubah = '';
+  if (dituju) form(dituju);
 }
 
 function pangkas(c) {
@@ -465,7 +500,7 @@ function dialogTtd(v, simpan) {
 }
 
 /* ---------- MANAJEMEN ADMINISTRASI ---------- */
-let admSub = '';
+let admSub = '', suratDiubah = '';
 async function tabAdm(el) {
   const i = S.izin, menu = [];
   if (i.kas_lihat || i.kas_kelola) menu.push(['kas','Uang Kas',tabKas]);
@@ -531,7 +566,7 @@ const KOLOM_ARSIP = [['arah','Jenis surat',[['masuk','Surat masuk'],['keluar','S
 async function tabArsip(el) {
   const r = await api('arsipList');
   // surat yang dibuat di aplikasi otomatis tercatat sebagai surat keluar
-  const semua = [...r.arsip, ...r.surat.map(x=>({arah:'keluar', nomor:x.nomor, tanggal:x.tanggalSurat, perihal:x.perihal, pihak:orang(x).length+' undangan', keterangan:x.acara, otomatis:true}))]
+  const semua = [...r.arsip, ...r.surat.map(x=>({arah:'keluar', id:x.id, nomor:x.nomor, tanggal:x.tanggalSurat, perihal:x.perihal, pihak:orang(x).length+' undangan', keterangan:x.acara, otomatis:true}))]
     .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
   let arah = 'semua';
   el.innerHTML = `<div class="baris"><select id="arah" style="width:auto"><option value="semua">Semua surat</option><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select><input id="cari" placeholder="Cari nomor, perihal, pengirim…" style="max-width:240px"><button class="btn kecil" id="baru">+ Catat surat</button><button class="btn kecil garis" id="csv">Ekspor CSV</button></div><p id="hitung"></p><div id="tb"></div>`;
@@ -539,9 +574,11 @@ async function tabArsip(el) {
   const tampil = () => {
     arah = el.querySelector('#arah').value;
     el.querySelector('#hitung').textContent = `Surat masuk: ${semua.filter(x=>x.arah==='masuk').length} · Surat keluar: ${semua.filter(x=>x.arah==='keluar').length}`;
-    el.querySelector('#tb').innerHTML = tabel(['Jenis & Nomor', 'Pengirim / Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td>${labelArah(x.arah)}<br><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${x.arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td><small>${x.arah==='masuk'?'Dari':'Kepada'}</small><br>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?'<small>Otomatis</small>':aksiBaris(x.id)}</td></tr>`));
+    el.querySelector('#tb').innerHTML = tabel(['Jenis & Nomor', 'Pengirim / Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td>${labelArah(x.arah)}<br><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${x.arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td><small>${x.arah==='masuk'?'Dari':'Kepada'}</small><br>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?`<div class="baris"><button class="btn kecil s-ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah s-hapus" data-id="${esc(x.id)}">Hapus</button></div><small>dari Buat Surat</small>`:aksiBaris(x.id)}</td></tr>`));
     klik(el.querySelector('#tb'), '.ubah', id => formAdm('arsip','Arsip surat',KOLOM_ARSIP,semua.find(x=>x.id===id)));
     hapusAdm(el.querySelector('#tb'), 'arsip');
+    klik(el.querySelector('#tb'), '.s-ubah', id => { suratDiubah = id; admSub = 'buat'; render(); });
+    klik(el.querySelector('#tb'), '.s-hapus', async id => { if(confirm('Hapus surat ini beserta daftar hadir & notulensinya?')) { await api('suratHapus',{id}); toast('Surat dihapus'); render(); } });
   };
   el.querySelector('#arah').onchange = el.querySelector('#cari').oninput = tampil; tampil();
   el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah: arah==='keluar'?'keluar':'masuk', tanggal:hariIni(), tanggalCatat:hariIni()});
@@ -552,7 +589,11 @@ async function tabArsip(el) {
 function halLogin() {
   $('#main').innerHTML = `<form class="kartu" id="f" style="max-width:380px;margin:auto"><h2 style="margin-top:0">Masuk Pengelola</h2>
   <label>Username</label><input name="username" autocomplete="username" required><label>Password</label><input name="password" type="password" autocomplete="current-password" required><p><button class="btn">Masuk</button></p><p>Belum punya akun? <a href="#daftar">Daftar di sini</a><br><small>Lupa password? Hubungi admin untuk direset.</small></p></form>`;
-  formAksi('#f', async d => { token = (await api('login', d)).token; sessionStorage.setItem('token', token); await muat(); });
+  formAksi('#f', async d => {
+    mulaiSibuk('Memeriksa akun Anda…');
+    try { token = (await api('login', d)).token; sessionStorage.setItem('token', token); $('#sibuk-teks').textContent = 'Berhasil masuk, membuka dasbor…'; await muat(); toast('Selamat datang, ' + (S.user.nama || S.user.username)); }
+    finally { selesaiSibuk(); }
+  });
 }
 const JABATAN = ['Ketua','Wakil Ketua','Sekretaris','Bendahara','Anggota'];
 /* Saran hak akses per jabatan; admin tetap bisa mengubah centangnya. */
