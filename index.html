@@ -612,7 +612,7 @@ function halDaftar() {
   $('#main').innerHTML = `<form class="kartu" id="f" style="max-width:460px;margin:auto"><h2 style="margin-top:0">Daftar Akun Anggota</h2><p>Akun bisa dipakai setelah disetujui admin.</p>
     <label>Nama lengkap</label><input name="nama" maxlength="100" required><label>Jabatan</label><select name="jabatan" required><option value="">Pilih</option>${opsi(JABATAN)}</select>
     <label>Nomor WhatsApp</label><input name="wa" inputmode="tel" placeholder="081234567890" required><label>Alamat (dusun, RT/RW)</label><input name="alamat" maxlength="200">
-    <label>Username (tanpa spasi)</label><input name="username" autocomplete="username" autocapitalize="none" required><label>Password (min. 8)</label><input type="password" name="password" minlength="8" autocomplete="new-password" required>
+    <label>Username (tanpa spasi)</label><input name="username" autocomplete="username" autocapitalize="none" required><label>Password (bebas)</label><input type="password" name="password" autocomplete="new-password" required>
     <p><button class="btn">Daftar</button></p></form>`;
   formAksi('#f', async d => { await api('daftar', d); $('#main').innerHTML = '<div class="kartu"><h2>Pendaftaran terkirim ✅</h2><p>Tunggu persetujuan admin. Anda akan diberi tahu lewat WhatsApp.</p><a class="btn" href="#beranda">Ke Beranda</a></div>'; });
 }
@@ -707,7 +707,7 @@ async function tabPengguna(el) {
     <label>Nomor WhatsApp</label><input name="wa" inputmode="tel" value="${esc(u.wa)}"><label>Alamat</label><input name="alamat" value="${esc(u.alamat)}"><label>Foto</label><input type="file" id="fu" accept="image/*">
     <label>Peran</label><select name="role">${opsi(['anggota','admin'],u.role)}</select><label>Status akun</label><select name="aktif">${Object.entries(STATUS_AKUN).map(([k,n])=>`<option value="${k}" ${k===(setuju?'ya':u.aktif||'ya')?'selected':''}>${n}</option>`).join('')}</select>
     <label>Hak akses (mengikuti jabatan, bisa diubah; admin selalu penuh)</label>${Object.entries(NAMA_IZIN.anggota).map(([k,l])=>`<label class="cek"><input type="checkbox" name="izin.${k}" ${izin[k]?'checked':''}>${l}</label>`).join('')}
-    ${setuju?'':`<label>Password ${u.id?'(kosongkan bila tidak diubah)':''}</label><input name="password" type="password" minlength="8" autocomplete="new-password" ${u.id?'':'required'}>`}`,
+    ${setuju?'':`<label>Password ${u.id?'(kosongkan bila tidak diubah)':''}</label><input name="password" type="password" autocomplete="new-password" ${u.id?'':'required'}>`}`,
     async d => {
       const isi = {id:u.id||'', izin:{}};
       Object.entries(d).forEach(([k,v]) => k.startsWith('izin.') ? isi.izin[k.slice(5)]=true : isi[k]=v);
@@ -798,7 +798,7 @@ function tabAkun(el) {
     <label>Nama</label><input name="nama" value="${esc(u.nama)}" required><label>Jabatan di BPD</label><input name="jabatan" value="${esc(u.jabatan)}">
     <label>Foto (tampil di beranda)</label><input type="file" id="fs-foto" accept="image/*">
     ${u.foto?'<label class="cek"><input type="checkbox" name="hapusFoto">Hapus foto saya</label>':''}<p><button class="btn">Simpan profil</button></p></form>
-    <form id="f" class="kartu"><h3>Ganti password</h3><label>Password lama</label><input type="password" name="lama" required><label>Password baru (min. 8)</label><input type="password" name="baru" minlength="8" required><p><button class="btn">Simpan password</button></p></form></div>`;
+    <form id="f" class="kartu"><h3>Ganti password</h3><label>Password lama</label><input type="password" name="lama" required><label>Password baru (bebas)</label><input type="password" name="baru" required><p><button class="btn">Simpan password</button></p></form></div>`;
   formAksi('#fp', async d => { const f=$('#fs-foto').files[0]; if(f) d.foto=await fotoKecil(f); await api('profilSimpan', d); toast('Profil tersimpan'); await muat(); });
   formAksi('#f', async (d,f) => { await api('gantiPassword', d); f.reset(); toast('Password diganti'); });
 }
