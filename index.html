@@ -62,15 +62,16 @@ dialog::backdrop{background:#0008}
 #qr{background:#fff;padding:10px;display:inline-block}
 .kertas{background:#fff;color:#000;font:12pt/1.45 'Times New Roman',Tinos,serif;padding:24px;border:1px solid var(--garis);margin-top:14px;overflow-wrap:anywhere}
 .kop{display:flex;align-items:center;gap:8px;border-bottom:4px double #000;padding-bottom:8px;margin-bottom:14px;text-align:center;line-height:1.25}
-.kop .sisi{width:13%;flex:none}.kop img{width:100%;display:block}
+.kop .sisi{width:10%;flex:none}.kop img{width:100%;display:block}
 .kop div{flex:1}.kop b{display:block;font-size:1.1em}.kop small{font-size:.85em;font-style:italic}
 .kertas table{font:inherit;width:100%}.kertas td,.kertas th{border:0;padding:2px 6px 2px 0}
 .kertas table.grid-t td,.kertas table.grid-t th{border:1px solid #000;padding:6px}
 .kertas table.grid-t td{height:34px}
 .judul{text-align:center;font-weight:700;text-decoration:underline;margin:8px 0}
 .ttd{margin:28px 0 0 auto;width:55%;text-align:center;break-inside:avoid;position:relative}
-.ttd .stempel{position:absolute;width:9em;left:0;top:0;opacity:.85;pointer-events:none}
-.ttd:has(.stempel){min-height:9.6em}
+.ttd .nm{position:relative;display:inline-block}
+.ttd .stempel{position:absolute;width:9em;left:-6em;top:-3.8em;opacity:.85;pointer-events:none}
+.ttd.bercap{padding-bottom:4.5em}
 .pra{white-space:pre-wrap}
 @media (max-width:600px){.kertas{font-size:9pt;padding:12px}}
 canvas.pad{width:100%;height:180px;border:2px dashed var(--garis);border-radius:10px;background:#fff;touch-action:none}
@@ -368,7 +369,7 @@ function kop() {
 }
 const rincian = baris => `<table>${baris.map(([a,b])=>`<tr><td style="width:28%;vertical-align:top">${a}</td><td style="width:2%;vertical-align:top">:</td><td class="pra">${esc(b)}</td></tr>`).join('')}</table>`;
 const capStempel = () => gbr(S.stempel) ? `<img class="stempel" src="${esc(S.stempel)}" alt="Stempel">` : '';
-const ttd = (atas, jabatan, nama, cap='') => `<div class="ttd">${cap}${atas}${esc(jabatan)}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b></div>`;
+const ttd = (atas, jabatan, nama, cap='') => `<div class="ttd${cap?' bercap':''}">${atas}${esc(jabatan)}<br><br><br><br><span class="nm"><b><u>${esc(nama||'..............................')}</u></b>${cap}</span></div>`;
 const waktu = x => [['Hari/Tanggal', tgl(x.hari,true)], ['Waktu', x.jam ? x.jam.replace(':','.')+' WIB - selesai' : ''], ['Tempat', x.tempat], ['Acara', x.acara]];
 /** Undangan + tamu yang sudah tanda tangan + baris kosong sampai jumlah yang diminta. */
 function barisHadir(x, ttdList) {
