@@ -68,7 +68,9 @@ dialog::backdrop{background:#0008}
 .kertas table.grid-t td,.kertas table.grid-t th{border:1px solid #000;padding:6px}
 .kertas table.grid-t td{height:34px}
 .judul{text-align:center;font-weight:700;text-decoration:underline;margin:8px 0}
-.ttd{margin:28px 0 0 auto;width:55%;text-align:center;break-inside:avoid}
+.ttd{margin:28px 0 0 auto;width:55%;text-align:center;break-inside:avoid;position:relative}
+.ttd .stempel{position:absolute;width:9em;left:0;top:0;opacity:.85;pointer-events:none}
+.ttd:has(.stempel){min-height:9.6em}
 .pra{white-space:pre-wrap}
 @media (max-width:600px){.kertas{font-size:9pt;padding:12px}}
 canvas.pad{width:100%;height:180px;border:2px dashed var(--garis);border-radius:10px;background:#fff;touch-action:none}
@@ -365,7 +367,8 @@ function kop() {
   return `<div class="kop"><span class="sisi"><img src="${esc(gbr(T.logoKop)||LOGO_PEMALANG)}" alt="Logo"></span><div>${b.map(v=>`<b>${esc(v)}</b>`).join('')}<small>${esc(alamat)}</small></div><span class="sisi"></span></div>`;
 }
 const rincian = baris => `<table>${baris.map(([a,b])=>`<tr><td style="width:28%;vertical-align:top">${a}</td><td style="width:2%;vertical-align:top">:</td><td class="pra">${esc(b)}</td></tr>`).join('')}</table>`;
-const ttd = (atas, jabatan, nama) => `<div class="ttd">${atas}${esc(jabatan)}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b></div>`;
+const capStempel = () => gbr(S.stempel) ? `<img class="stempel" src="${esc(S.stempel)}" alt="Stempel">` : '';
+const ttd = (atas, jabatan, nama, cap='') => `<div class="ttd">${cap}${atas}${esc(jabatan)}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b></div>`;
 const waktu = x => [['Hari/Tanggal', tgl(x.hari,true)], ['Waktu', x.jam ? x.jam.replace(':','.')+' WIB - selesai' : ''], ['Tempat', x.tempat], ['Acara', x.acara]];
 /** Undangan + tamu yang sudah tanda tangan + baris kosong sampai jumlah yang diminta. */
 function barisHadir(x, ttdList) {
@@ -394,11 +397,11 @@ function pasangUnduh(el, jenis, x) {
 }
 
 const DOKUMEN = {
-  undangan: x => `${kop()}<p style="text-align:right">Bojongnangka, ${tgl(x.tanggalSurat)}</p>
+  undangan: (x, cap='') => `${kop()}<p style="text-align:right">Bojongnangka, ${tgl(x.tanggalSurat)}</p>
     ${rincian([['Nomor',x.nomor],['Sifat',x.sifat],['Lampiran',x.lampiran],['Perihal',x.perihal]])}
     <p>Kepada Yth.<br>${orang(x).length>5?'Daftar terlampir':orang(x).map((o,i)=>`${i+1}. ${esc(o.nama)}${o.jabatan?' ('+esc(o.jabatan)+')':''}`).join('<br>')}<br>di Tempat</p>
-    <p class="pra">${esc(x.pembuka)}</p>${rincian(waktu(x))}<p class="pra">${esc(x.penutup)}</p>${ttd('',x.ttdJabatan,x.ttdNama)}
-    ${orang(x).length>5?`<div style="break-before:page"><p><b>Lampiran undangan nomor ${esc(x.nomor)}</b></p><ol>${orang(x).map(o=>`<li>${esc(o.nama)}${o.jabatan?' - '+esc(o.jabatan):''}</li>`).join('')}</ol>${ttd('',x.ttdJabatan,x.ttdNama)}</div>`:''}`,
+    <p class="pra">${esc(x.pembuka)}</p>${rincian(waktu(x))}<p class="pra">${esc(x.penutup)}</p>${ttd('',x.ttdJabatan,x.ttdNama,cap)}
+    ${orang(x).length>5?`<div style="break-before:page"><p><b>Lampiran undangan nomor ${esc(x.nomor)}</b></p><ol>${orang(x).map(o=>`<li>${esc(o.nama)}${o.jabatan?' - '+esc(o.jabatan):''}</li>`).join('')}</ol>${ttd('',x.ttdJabatan,x.ttdNama,cap)}</div>`:''}`,
   hadir: (x, ttdList=[]) => { const o = barisHadir(x, ttdList);
     return `${kop()}<p class="judul">DAFTAR HADIR</p>${rincian(waktu(x))}<p></p>
     <table class="grid-t"><tr><th style="width:8%">No</th><th>Nama</th><th>Jabatan</th><th style="width:30%">Tanda Tangan</th></tr>
@@ -431,7 +434,12 @@ async function tabSurat(el) {
     pasangUnduh(el, jenis, x);
   };
   const segarkan = (jenis, ...a) => el.querySelector('#lembar .lembar').innerHTML = DOKUMEN[jenis](...a);
-  const layarUndangan = x => layar('', 'undangan', x, DOKUMEN.undangan(x));
+  const layarUndangan = x => {
+    const ada = !!gbr(S.stempel);
+    layar(ada ? '<label class="cek" style="margin-top:10px"><input type="checkbox" id="pakai-cap" checked>Sertakan stempel</label>'
+      : '<p><small>Stempel belum diunggah (admin: menu Tampilan).</small></p>', 'undangan', x, DOKUMEN.undangan(x, capStempel()));
+    if (ada) el.querySelector('#pakai-cap').onchange = e => segarkan('undangan', x, e.target.checked ? capStempel() : '');
+  };
 
   async function layarHadir(x) {
     let tanda = await api('hadirList', {suratId:x.id});
@@ -772,6 +780,13 @@ function tabTampilan(el) {
   <h3>Gambar</h3><p>Pilih dari galeri, ukuran otomatis dikompres.</p><div class="grid">${Object.entries(GAMBAR).map(([k,g])=>`<div><label>${g.nama}</label><img id="pv-${k}" alt="" style="max-height:80px;max-width:100%;display:block" ${gbr(T[k])?`src="${esc(gbr(T[k]))}"`:'hidden'}><input type="file" class="unggah" data-kunci="${k}" accept="image/*"><button type="button" class="btn kecil garis hapus-gbr" data-id="${k}">Hapus gambar</button></div>`).join('')}</div>
   <h3>Bagian beranda</h3>${bagian.map(([k,l])=>`<label class="cek"><input type="checkbox" name="${k}" ${T[k]?'checked':''}>${l}</label>`).join('')}
   <p class="baris"><button class="btn">Simpan tampilan</button><button type="button" class="btn garis" id="reset">Kembalikan bawaan</button></p></form>`;
+  if (S.user.role === 'admin') {
+    el.insertAdjacentHTML('beforeend', `<div class="kartu" style="margin-top:12px"><h3>Stempel resmi (untuk undangan)</h3><p>Disimpan privat, hanya terlihat oleh pengurus yang boleh membuat surat. Gunakan PNG berlatar transparan.</p>
+      ${gbr(S.stempel)?`<img src="${esc(S.stempel)}" alt="Stempel" style="width:140px;background:#fff;display:block">`:''}<input type="file" id="unggah-cap" accept="image/png">${gbr(S.stempel)?'<p><button class="btn kecil merah" id="hapus-cap">Hapus stempel</button></p>':''}</div>`);
+    const simpanCap = async data => { await api('gambarSimpan', {kunci:'stempel', data}); toast(data?'Stempel tersimpan':'Stempel dihapus'); await muat(); };
+    el.querySelector('#unggah-cap').onchange = e => { const file = e.target.files[0]; if (file) aman(async () => simpanCap(await kompres(file, {sisi:420, tipe:'image/png', batas:260000}))); };
+    if (el.querySelector('#hapus-cap')) el.querySelector('#hapus-cap').onclick = e => { if (confirm('Hapus stempel?')) aman(() => simpanCap(''), e.target); };
+  }
   const f = el.querySelector('#f'), baru = {};   // baru = gambar yang diubah, belum disimpan
   const baca = () => { const d=data(f); bagian.forEach(([k])=>d[k]=k in d); return d; };
   f.oninput = () => terapkanTema({...T, ...baca(), ...baru});
