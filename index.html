@@ -522,11 +522,18 @@ async function tabAdm(el) {
   await menu.find(m=>m[0]===admSub)[2](el.querySelector('#adm'));
 }
 const hariIni = () => new Date().toLocaleDateString('sv-SE');
-const isian = (x, kolom) => kolom.map(([k,l,t,wajib])=>`<label>${l}</label>${Array.isArray(t)
+const isian = (x, kolom) => kolom.map(([k,l,t,wajib])=>`<label>${l}</label>${t==='berkas'
+  ? `<input type="file" id="berkas" accept="image/*" multiple>${String(x[k]||'').startsWith('drive:')?'<small>Sudah ada berkas. Pilih foto baru untuk menggantinya.</small><label class="cek"><input type="checkbox" name="hapusBerkas">Hapus berkas</label>':''}`
+  : Array.isArray(t)
   ? `<select name="${k}">${t.map(([v,n])=>`<option value="${v}" ${x[k]===v?'selected':''}>${n}</option>`).join('')}</select>`
   : `<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${wajib?'required':''} ${t==='number'?'min="1" step="1"':''}>`}`).join('');
 function formAdm(modul, judul, kolom, x) {
-  dialog(`<h3>${judul}</h3>`+isian(x, kolom), async d => { await api('simpan', {modul, item:{id:x.id||'', ...d}}); toast('Tersimpan'); render(); });
+  dialog(`<h3>${judul}</h3>`+isian(x, kolom), async d => {
+    const pilih = [...($('#berkas')?.files || [])];
+    if (pilih.length > 5) throw new Error('Maksimal 5 halaman per surat');
+    d.berkas = [];
+    for (const f of pilih) d.berkas.push(await kompres(f, {sisi:1600, tipe:'image/jpeg', batas:450000}));
+    await api('simpan', {modul, item:{id:x.id||'', ...d}}); toast('Tersimpan'); render(); });
 }
 const hapusAdm = (el, modul) => klik(el, '.hapus', async id => { if(confirm('Hapus data ini?')) { await api('hapus',{modul,id}); render(); } });
 const aksiBaris = id => `<div class="baris"><button class="btn kecil ubah" data-id="${esc(id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(id)}">Hapus</button></div>`;
@@ -573,7 +580,7 @@ async function tabKas(el) {
 }
 
 const labelArah = a => `<span class="label" style="white-space:nowrap${a==='keluar'?';background:var(--utama);color:#fff':''}">${a==='keluar'?'↗ Surat Keluar':'↙ Surat Masuk'}</span>`;
-const KOLOM_ARSIP = [['arah','Jenis surat',[['masuk','Surat masuk'],['keluar','Surat keluar']]],['nomor','Nomor surat'],['tanggal','Tanggal surat','date',true],['tanggalCatat','Tanggal diterima / dikirim','date'],['pihak','Pengirim (masuk) / Tujuan (keluar)','',true],['perihal','Perihal','',true],['tautan','Tautan scan surat, mis. Google Drive (https)','url'],['keterangan','Keterangan / disposisi']];
+const KOLOM_ARSIP = [['arah','Jenis surat',[['masuk','Surat masuk'],['keluar','Surat keluar']]],['nomor','Nomor surat'],['tanggal','Tanggal surat','date',true],['tanggalCatat','Tanggal diterima / dikirim','date'],['pihak','Pengirim (masuk) / Tujuan (keluar)','',true],['perihal','Perihal','',true],['tautan','Foto dokumen surat (otomatis dikompres, maks. 5 halaman)','berkas'],['keterangan','Keterangan / disposisi']];
 async function tabArsip(el) {
   const r = await api('arsipList');
   // surat yang dibuat di aplikasi otomatis tercatat sebagai surat keluar
@@ -585,15 +592,20 @@ async function tabArsip(el) {
   const tampil = () => {
     arah = el.querySelector('#arah').value;
     el.querySelector('#hitung').textContent = `Surat masuk: ${semua.filter(x=>x.arah==='masuk').length} · Surat keluar: ${semua.filter(x=>x.arah==='keluar').length}`;
-    el.querySelector('#tb').innerHTML = tabel(['Jenis & Nomor', 'Pengirim / Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td>${labelArah(x.arah)}<br><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${x.arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td><small>${x.arah==='masuk'?'Dari':'Kepada'}</small><br>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?`<div class="baris"><button class="btn kecil s-ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah s-hapus" data-id="${esc(x.id)}">Hapus</button></div><small>dari Buat Surat</small>`:aksiBaris(x.id)}</td></tr>`));
+    el.querySelector('#tb').innerHTML = tabel(['Jenis & Nomor', 'Pengirim / Tujuan', 'Perihal','Aksi'], saring().map(x=>`<tr><td>${labelArah(x.arah)}<br><b>${esc(x.nomor)}</b><br>${esc(x.tanggal)}${x.tanggalCatat?`<br><small>${x.arah==='masuk'?'Diterima':'Dikirim'}: ${esc(x.tanggalCatat)}</small>`:''}</td><td><small>${x.arah==='masuk'?'Dari':'Kepada'}</small><br>${esc(x.pihak)}</td><td>${esc(x.perihal)}<br><small>${esc(x.keterangan)}</small>${String(x.tautan||'').startsWith('drive:')?`<br><button class="btn kecil garis berkas" data-id="${esc(x.id)}">📄 Lihat berkas (${x.tautan.split(',').length} hlm)</button>`:url(x.tautan)?`<br><a href="${esc(x.tautan)}" target="_blank" rel="noopener">Lihat scan</a>`:''}</td><td>${x.otomatis?`<div class="baris"><button class="btn kecil s-ubah" data-id="${esc(x.id)}">Ubah</button><button class="btn kecil merah s-hapus" data-id="${esc(x.id)}">Hapus</button></div><small>dari Buat Surat</small>`:aksiBaris(x.id)}</td></tr>`));
     klik(el.querySelector('#tb'), '.ubah', id => formAdm('arsip','Arsip surat',KOLOM_ARSIP,semua.find(x=>x.id===id)));
     hapusAdm(el.querySelector('#tb'), 'arsip');
+    klik(el.querySelector('#tb'), '.berkas', async id => {
+      const foto = await api('arsipBerkas', {id}), m = $('#modal');
+      m.innerHTML = foto.map((f,n)=>`<img src="${esc(f)}" alt="Halaman ${n+1}" style="width:100%"><p><a class="btn kecil garis" href="${esc(f)}" download="surat-halaman-${n+1}.jpg">⬇ Unduh halaman ${n+1}</a></p>`).join('') + '<form method="dialog"><button class="btn">Tutup</button></form>';
+      m.showModal();
+    });
     klik(el.querySelector('#tb'), '.s-ubah', id => { suratDiubah = id; admSub = 'buat'; render(); });
     klik(el.querySelector('#tb'), '.s-hapus', async id => { if(confirm('Hapus surat ini beserta daftar hadir & notulensinya?')) { await api('suratHapus',{id}); toast('Surat dihapus'); render(); } });
   };
   el.querySelector('#arah').onchange = el.querySelector('#cari').oninput = tampil; tampil();
   el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah: arah==='keluar'?'keluar':'masuk', tanggal:hariIni(), tanggalCatat:hariIni()});
-  el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['jenis_surat','nomor','tanggal','tanggalCatat','pihak','perihal','keterangan','tautan'], saring().map(x=>({...x, jenis_surat:'Surat '+x.arah})));
+  el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['jenis_surat','nomor','tanggal','tanggalCatat','pihak','perihal','keterangan'], saring().map(x=>({...x, jenis_surat:'Surat '+x.arah})));
 }
 
 /* ---------- LOGIN & DASBOR ---------- */
