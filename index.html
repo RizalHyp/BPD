@@ -145,7 +145,7 @@ const BAWAAN = {
 };
 const HALAMAN = {beranda:'Beranda', aspirasi:'Kirim Aspirasi', lacak:'Lacak Progres', pembangunan:'Pembangunan', informasi:'Informasi', profil:'Profil BPD'};
 const NAMA_IZIN = {
-  anggota:{aspirasi_lihat:'Melihat daftar aspirasi', aspirasi_identitas:'Melihat nama & kontak pelapor', aspirasi_kelola:'Mengubah status aspirasi', aspirasi_hapus:'Menghapus aspirasi', proyek_kelola:'Mengelola proyek', regulasi_kelola:'Mengelola regulasi', agenda_kelola:'Mengelola agenda', anggota_kelola:'Mengelola profil anggota', surat_kelola:'Mengelola surat menyurat', kas_lihat:'Melihat uang kas', kas_kelola:'Mencatat pemasukan & pengeluaran kas', tampilan_kelola:'Mengubah tampilan', log_lihat:'Melihat log aktivitas'},
+  anggota:{aspirasi_lihat:'Melihat daftar aspirasi', aspirasi_identitas:'Melihat nama & kontak pelapor', aspirasi_kelola:'Mengubah status aspirasi', aspirasi_hapus:'Menghapus aspirasi', proyek_kelola:'Mengelola proyek', regulasi_kelola:'Mengelola regulasi', agenda_kelola:'Mengelola agenda', anggota_kelola:'Mengelola profil anggota', surat_kelola:'Mengelola surat & dokumentasi', kas_lihat:'Melihat uang kas', kas_kelola:'Mencatat pemasukan & pengeluaran kas', tampilan_kelola:'Mengubah tampilan', log_lihat:'Melihat log aktivitas'},
   pengunjung:{beranda:'Daftar aspirasi terbaru di beranda', aspirasi:'Halaman kirim aspirasi', lacak:'Halaman lacak progres', pembangunan:'Halaman pembangunan', informasi:'Halaman informasi', profil:'Halaman profil BPD', kirim_anonim:'Boleh kirim anonim', unggah_foto:'Boleh unggah foto'}
 };
 const MODUL = {
@@ -360,7 +360,7 @@ const KOLOM_SURAT = [['nomor','Nomor surat'],['tanggalSurat','Tanggal surat','da
   ['hari','Tanggal acara','date'],['jam','Jam acara','time'],['tempat','Tempat'],['acara','Acara / agenda','area'],
   ['undangan','Daftar undangan (satu per baris: Nama - Jabatan)','area'],['pembuka','Kalimat pembuka','area'],['penutup','Kalimat penutup','area'],
   ['ttdJabatan','Jabatan penanda tangan'],['ttdNama','Nama penanda tangan'],['baris','Daftar hadir: mau dibuat berapa baris?','number'],
-  ['pimpinan','Notulensi: pimpinan rapat'],['notulis','Notulensi: notulis'],['pembahasan','Notulensi: pembahasan','area'],['kesimpulan','Notulensi: kesimpulan / keputusan','area']];
+  ['pimpinan','Notulensi: pimpinan rapat'],['notulis','Notulensi: notulis'],['pembahasan','Notulensi: pembahasan','area'],['kesimpulan','Notulensi: kesimpulan / keputusan','area'],['tindak','Notulensi: rencana tindak lanjut & penanggung jawab','area']];
 const tgl = (v, hari) => v ? new Date(v+'T00:00:00').toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric', ...(hari?{weekday:'long'}:{})}) : '................';
 const orang = x => String(x.undangan||'').split('\n').map(v=>v.trim()).filter(Boolean).map(v=>{ const [n,...j]=v.split(' - '); return {nama:n, jabatan:j.join(' - ')}; });
 function kop() {
@@ -408,7 +408,7 @@ const DOKUMEN = {
     <table class="grid-t"><tr><th style="width:8%">No</th><th>Nama</th><th>Jabatan</th><th style="width:30%">Tanda Tangan</th></tr>
     ${o.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.nama)}</td><td>${esc(v.jabatan)}</td><td class="sel-ttd"><div class="zz${i%2?' genap':''}"><span>${i+1}.</span>${gbr(v.ttd)?`<img src="${esc(v.ttd)}" alt="ttd">`:''}</div></td></tr>`).join('')}</table>${ttd('Mengetahui,<br>',x.ttdJabatan,x.ttdNama)}`; },
   notulensi: x => `${kop()}<p class="judul">NOTULENSI RAPAT</p>${rincian([...waktu(x),['Pimpinan rapat',x.pimpinan],['Notulis',x.notulis],['Jumlah undangan',orang(x).length+' orang']])}
-    ${[['Pembahasan',x.pembahasan],['Kesimpulan / Keputusan',x.kesimpulan]].map(([a,b])=>`<p><b>${a}</b></p>${b?`<ol>${b.split('\n').filter(v=>v.trim()).map(v=>`<li>${esc(v)}</li>`).join('')}</ol>`:'<p>'+'.'.repeat(260)+'</p>'}`).join('')}
+    ${[['Pembahasan',x.pembahasan],['Kesimpulan / Keputusan',x.kesimpulan],['Rencana Tindak Lanjut & Penanggung Jawab',x.tindak]].map(([a,b])=>`<p><b>${a}</b></p>${b?`<ol>${b.split('\n').filter(v=>v.trim()).map(v=>`<li>${esc(v)}</li>`).join('')}</ol>`:'<p>'+'.'.repeat(260)+'</p>'}`).join('')}
     <table style="margin-top:28px;text-align:center;break-inside:avoid"><tr><td style="width:50%;text-align:center">Notulis<br><br><br><br><b><u>${esc(x.notulis||'....................')}</u></b></td><td style="text-align:center">Pimpinan Rapat<br><br><br><br><b><u>${esc(x.pimpinan||'....................')}</u></b></td></tr></table>`
 };
 async function tabSurat(el) {
@@ -463,10 +463,10 @@ async function tabSurat(el) {
   function layarNotulensi(x) {
     const poin = (k, label) => `<label>${label}</label><div id="p-${k}"></div><button type="button" class="btn kecil garis tambah" data-id="${k}">+ Tambah poin</button>`;
     layar(`<form class="kartu" id="fn" style="margin-top:12px"><label style="margin-top:0">Pimpinan rapat</label><input name="pimpinan" value="${esc(x.pimpinan)}"><label>Notulis</label><input name="notulis" value="${esc(x.notulis)}">
-      ${poin('pembahasan','Pembahasan')}${poin('kesimpulan','Kesimpulan / Keputusan')}<p class="baris"><button class="btn">Simpan notulensi</button><small id="stat"></small></p></form>`, 'notulensi', x, DOKUMEN.notulensi(x));
+      ${poin('pembahasan','Pembahasan')}${poin('kesimpulan','Kesimpulan / Keputusan')}${poin('tindak','Rencana tindak lanjut & penanggung jawab')}<p class="baris"><button class="btn">Simpan notulensi</button><small id="stat"></small></p></form>`, 'notulensi', x, DOKUMEN.notulensi(x));
     const f = el.querySelector('#fn');
     const baca = () => { const d = {pimpinan:f.elements.pimpinan.value, notulis:f.elements.notulis.value};
-      ['pembahasan','kesimpulan'].forEach(k => d[k] = [...f.querySelectorAll(`#p-${k} textarea`)].map(t=>t.value.replace(/\n+/g,' ').trim()).filter(Boolean).join('\n'));
+      ['pembahasan','kesimpulan','tindak'].forEach(k => d[k] = [...f.querySelectorAll(`#p-${k} textarea`)].map(t=>t.value.replace(/\n+/g,' ').trim()).filter(Boolean).join('\n'));
       return d; };
     const ubahan = () => { Object.assign(x, baca()); segarkan('notulensi', x); el.querySelector('#stat').textContent = 'Belum disimpan'; };
     const tambah = (k, v='') => {
@@ -475,7 +475,7 @@ async function tabSurat(el) {
       div.querySelector('button').onclick = () => { div.remove(); ubahan(); };
       f.querySelector('#p-'+k).appendChild(div);
     };
-    ['pembahasan','kesimpulan'].forEach(k => String(x[k]||'').split('\n').forEach(v => tambah(k, v)));
+    ['pembahasan','kesimpulan','tindak'].forEach(k => String(x[k]||'').split('\n').forEach(v => tambah(k, v)));
     f.querySelectorAll('.tambah').forEach(b => b.onclick = () => tambah(b.dataset.id));
     f.oninput = ubahan;
     formAksi('#fn', async () => { await api('notulensiSimpan', {id:x.id, ...baca()}); el.querySelector('#stat').textContent = 'Tersimpan ✓'; toast('Notulensi tersimpan'); });
@@ -483,6 +483,8 @@ async function tabSurat(el) {
   daftarSurat();
   const dituju = list.find(x=>x.id===suratDiubah); suratDiubah = '';
   if (dituju) form(dituju);
+  const buka = list.find(x=>x.id===suratBuka.id), jenis = suratBuka.jenis; suratBuka = {};
+  if (buka) ({undangan:layarUndangan, hadir:layarHadir, notulensi:layarNotulensi}[jenis])(buka);
 }
 
 function pangkas(c) {
@@ -511,11 +513,11 @@ function dialogTtd(v, simpan) {
 }
 
 /* ---------- MANAJEMEN ADMINISTRASI ---------- */
-let admSub = '', suratDiubah = '';
+let admSub = '', suratDiubah = '', suratBuka = {}, dokBuka = '';
 async function tabAdm(el) {
   const i = S.izin, menu = [];
   if (i.kas_lihat || i.kas_kelola) menu.push(['kas','Uang Kas',tabKas]);
-  if (i.surat_kelola) menu.push(['arsip','Surat Masuk & Keluar',tabArsip], ['buat','Buat Surat & Rapat',tabSurat]);
+  if (i.surat_kelola) menu.push(['arsip','Surat Masuk & Keluar',tabArsip], ['buat','Buat Surat & Rapat',tabSurat], ['dok','Dokumentasi (DAUN)',tabDok]);
   if (!menu.some(m=>m[0]===admSub)) admSub = menu[0][0];
   el.innerHTML = `<div class="baris noprint" style="margin-bottom:12px">${menu.map(([k,n])=>`<button class="btn kecil sub ${k===admSub?'':'garis'}" data-id="${k}">${n}</button>`).join('')}</div><div id="adm">Memuat…</div>`;
   klik(el, '.sub', k => { admSub = k; render(); });
@@ -525,7 +527,7 @@ const hariIni = () => new Date().toLocaleDateString('sv-SE');
 const isian = (x, kolom) => kolom.map(([k,l,t,wajib])=>`<label>${l}</label>${t==='berkas'
   ? `<input type="file" id="berkas" accept="image/*" multiple>${String(x[k]||'').startsWith('drive:')?'<small>Sudah ada berkas. Pilih foto baru untuk menggantinya.</small><label class="cek"><input type="checkbox" name="hapusBerkas">Hapus berkas</label>':''}`
   : Array.isArray(t)
-  ? `<select name="${k}">${t.map(([v,n])=>`<option value="${v}" ${x[k]===v?'selected':''}>${n}</option>`).join('')}</select>`
+  ? `<select name="${k}">${t.map(([v,n])=>`<option value="${esc(v)}" ${x[k]===v?'selected':''}>${esc(n)}</option>`).join('')}</select>`
   : `<input name="${k}" type="${t||'text'}" value="${esc(x[k])}" ${wajib?'required':''} ${t==='number'?'min="1" step="1"':''}>`}`).join('');
 function formAdm(modul, judul, kolom, x) {
   dialog(`<h3>${judul}</h3>`+isian(x, kolom), async d => {
@@ -606,6 +608,60 @@ async function tabArsip(el) {
   el.querySelector('#arah').onchange = el.querySelector('#cari').oninput = tampil; tampil();
   el.querySelector('#baru').onclick = () => formAdm('arsip','Catat surat',KOLOM_ARSIP,{arah: arah==='keluar'?'keluar':'masuk', tanggal:hariIni(), tanggalCatat:hariIni()});
   el.querySelector('#csv').onclick = () => unduhCsv('surat-'+arah, ['jenis_surat','nomor','tanggal','tanggalCatat','pihak','perihal','keterangan'], saring().map(x=>({...x, jenis_surat:'Surat '+x.arah})));
+}
+
+/* ---------- DOKUMENTASI (D-A-U-N) ---------- */
+const DAUN = {
+  D:['Dokumentasi','Materi/regulasi atau foto: SK, SOP, KAK/TOR, paparan, laporan, RUK/RPK, foto kegiatan.'],
+  A:['Absen','Daftar hadir peserta: nama, jabatan/unit, tanda tangan.','hadir','Daftar hadir'],
+  U:['Undangan','Bukti pemanggilan: surat undangan, tanggal, agenda, penerima.','undangan','Undangan'],
+  N:['Notulen','Poin diskusi, keputusan, penanggung jawab, rencana tindak lanjut.','notulensi','Notulensi']
+};
+const baca64 = file => new Promise((ok, gagal) => { const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=()=>gagal(new Error('File tidak bisa dibaca')); r.readAsDataURL(file); });
+/** Foto besar dikompres; PDF dan Word dikirim apa adanya. */
+async function siapkanBerkas(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['pdf','doc','docx','jpg','jpeg','png'].includes(ext)) throw new Error('Hanya file PDF, DOC, DOCX, JPG, atau PNG');
+  if (['jpg','jpeg','png'].includes(ext) && file.size > 600000)
+    return {nama:file.name.replace(/\.\w+$/,'.jpg'), isi:(await kompres(file, {sisi:1600, tipe:'image/jpeg', batas:600000})).split(',')[1]};
+  if (file.size > 5e6) throw new Error(file.name+' lebih dari 5 MB');
+  return {nama:file.name, isi:await baca64(file)};
+}
+async function tabDok(el) {
+  const r = await api('dokList');
+  const suratDari = k => r.surat.find(x=>x.id===k.suratId);
+  const berkas = (k,b) => r.dokumen.filter(d=>d.kegiatanId===k.id && d.bagian===b);
+  const terisi = (k,b) => { const x=suratDari(k); return berkas(k,b).length>0 || !!(x && (b==='U' || (b==='A' && x.hadir) || (b==='N' && x.notulen))); };
+  const lencana = k => Object.keys(DAUN).map(b=>`<span class="label" style="${terisi(k,b)?'background:var(--utama);color:#fff':'background:var(--garis);color:var(--teks)'}" title="${DAUN[b][0]}">${b}${terisi(k,b)?' ✓':''}</span>`).join(' ');
+  const kolom = [['nama','Nama kegiatan / rapat','',true],['tanggal','Tanggal','date',true],['tempat','Tempat'],['suratId','Hubungkan dengan surat undangan (Absen, Undangan, Notulen otomatis)',[['','— tidak dihubungkan —'],...r.surat.map(x=>[x.id, x.nomor+' · '+x.perihal])]],['keterangan','Keterangan']];
+  const k = r.kegiatan.find(v=>v.id===dokBuka);
+  if (!k) {
+    el.innerHTML = `<p><button class="btn" id="baru">+ Tambah kegiatan</button></p><div class="grid">${r.kegiatan.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(v=>`<div class="kartu"><b>${esc(v.nama)}</b><br>${tgl(v.tanggal)}<br><small>${esc(v.tempat)}</small><p>${lencana(v)}</p><div class="baris"><button class="btn kecil buka" data-id="${esc(v.id)}">Buka</button><button class="btn kecil garis ubah" data-id="${esc(v.id)}">Ubah</button><button class="btn kecil merah hapus" data-id="${esc(v.id)}">Hapus</button></div></div>`).join('')||'<div class="kartu">Belum ada kegiatan.</div>'}</div>`;
+    el.querySelector('#baru').onclick = () => formAdm('kegiatan','Kegiatan',kolom,{tanggal:hariIni()});
+    klik(el, '.buka', id => { dokBuka = id; render(); });
+    klik(el, '.ubah', id => formAdm('kegiatan','Kegiatan',kolom,r.kegiatan.find(v=>v.id===id)));
+    klik(el, '.hapus', async id => { if(confirm('Hapus kegiatan beserta semua berkasnya?')) { await api('hapus',{modul:'kegiatan',id}); render(); } });
+    return;
+  }
+  const x = suratDari(k);
+  el.innerHTML = `<p><button class="btn kecil garis" id="kembali">← Semua kegiatan</button></p><h3>${esc(k.nama)}</h3><p>${tgl(k.tanggal,true)} · ${esc(k.tempat)}<br>${esc(k.keterangan)}</p><p>${lencana(k)}</p>
+  <div class="grid">${Object.entries(DAUN).map(([b,[nama,info,jenis,tombol]])=>`<div class="kartu"><h3 style="margin-top:0">${b} — ${nama}</h3><p><small>${info}</small></p>
+    ${x && jenis ? `<p><button class="btn kecil garis auto" data-id="${jenis}">Buka ${tombol}${b==='A'?` (${x.hadir} ttd)`:''}</button></p>`:''}
+    ${berkas(k,b).map(d=>`<div style="border-top:1px solid var(--garis);padding:8px 0">📎 ${esc(d.nama)}<br><small>${esc(d.ukuran)} KB · ${esc(d.waktu)} · ${esc(d.pengunggah)}</small><div class="baris"><button class="btn kecil unduh" data-id="${esc(d.id)}">⬇ Unduh</button><button class="btn kecil merah buang" data-id="${esc(d.id)}">Hapus</button></div></div>`).join('')}
+    <label>Unggah berkas (PDF, DOC, JPG, PNG · maks. 5 MB)</label><input type="file" class="unggah-dok" data-b="${b}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple></div>`).join('')}</div>`;
+  el.querySelector('#kembali').onclick = () => { dokBuka=''; render(); };
+  klik(el, '.auto', jenis => { suratBuka = {id:x.id, jenis}; admSub = 'buat'; render(); });
+  el.querySelectorAll('.unggah-dok').forEach(inp => inp.onchange = () => aman(async () => {
+    const pilih = [...inp.files];
+    try { for (const f of pilih) await api('dokSimpan', {kegiatanId:k.id, bagian:inp.dataset.b, ...await siapkanBerkas(f)}); toast('Berkas tersimpan'); }
+    finally { render(); }
+  }));
+  klik(el, '.unduh', async id => {
+    const f = await api('dokUnduh', {id}), biner = atob(f.isi), b = new Uint8Array(biner.length);
+    for (let n=0;n<biner.length;n++) b[n] = biner.charCodeAt(n);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], {type:f.tipe})); a.download = f.nama; a.click();
+  });
+  klik(el, '.buang', async id => { if(confirm('Hapus berkas ini?')) { await api('dokHapus', {id}); render(); } });
 }
 
 /* ---------- LOGIN & DASBOR ---------- */
